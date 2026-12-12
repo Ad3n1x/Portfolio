@@ -258,3 +258,14 @@ main > p a:hover, .panel a:hover { color: #fff; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+
+/* Case-study refinement: editorial reading rhythm with consistent AD3N1X identity. */
+.hero{isolation:isolate;overflow:hidden}
+.hero:after{content:"";position:absolute;z-index:-1;inset:8% -10% 0 28%;background:radial-gradient(ellipse at center,rgba(213,255,69,.075),transparent 66%);pointer-events:none}
+.panel{border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.15),inset 0 1px rgba(255,255,255,.025)}
+.links a{border-radius:8px;min-height:50px}
+main > h2{padding-top:8px}
+li{padding-block:17px}
+.footer{background:linear-gradient(180deg,transparent,rgba(213,255,69,.018))}
+@media(max-width:650px){.panel{border-radius:13px}.hero:after{display:none}}
