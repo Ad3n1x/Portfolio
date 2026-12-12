@@ -269,3 +269,7 @@ main > h2{padding-top:8px}
 li{padding-block:17px}
 .footer{background:linear-gradient(180deg,transparent,rgba(213,255,69,.018))}
 @media(max-width:650px){.panel{border-radius:13px}.hero:after{display:none}}
+/* Project case-study pages: fluid layouts and touch feedback */
+@media(max-width:760px){body{min-width:320px}.page{width:min(100% - 32px,760px)}.hero{padding-block:52px 38px}.hero h1{font-size:clamp(36px,10vw,54px);overflow-wrap:anywhere}.panel{padding:clamp(16px,4vw,26px)}.links{display:grid;grid-template-columns:minmax(0,1fr)}.links a{width:100%;min-height:48px}}
+@media(max-width:420px){.page{width:calc(100% - 24px)}.hero h1{font-size:clamp(33px,10vw,44px)}.panel{border-radius:12px}}
+@media(hover:none),(pointer:coarse){a,button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}a:active,button:active{filter:brightness(1.12)}a:focus-visible,button:focus-visible{outline:3px solid var(--acid);outline-offset:3px}.links a:active,.panel a:active{color:var(--acid)}}
