@@ -18,7 +18,7 @@ const featuredOverrides = [
     name: "QuickCart",
     projectPage: "/projects/quickcart/",
     type: "INDEPENDENT COMMERCE / BUSINESS OPERATING SYSTEM",
-    description: "A Nigeria-first business and shopping platform connecting independent sellers and buyers, with a broader vision to bring storefronts, operations, finance, inventory, delivery, marketing and seller-approved intelligence together.",
+    description: "A global business and shopping platform connecting buyers with independent sellers, with a broader vision to bring storefronts, operations, finance, inventory, delivery, marketing and seller-approved intelligence together.",
     details: "QuickCart is intended to connect buyer shopping with the day-to-day work of an independent seller. The current repository documents storefronts, product catalogues, seller and customer order workflows, checkout/tracking and seller-triggered WhatsApp handoff, alongside an early Business OS foundation. Finance reconciliation, transaction-safe stock/procurement, delivery proof, checkout attribution, abandoned-checkout recovery, auditable AI actions and full tenant-isolation/E2E gates remain unfinished or unverified. QuickCart does not hold buyer funds or promise automated WhatsApp delivery. Real-world seller validation is still needed.",
     focus: ["Buyer and seller workflows", "Storefront and catalogue", "Finance and inventory operations", "Delivery and marketing", "Seller-approved recommendations"],
     stack: ["React", "Node.js", "Express", "MongoDB"],
