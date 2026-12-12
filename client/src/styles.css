@@ -764,3 +764,29 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .preview-refresh:hover{background:rgba(213,255,69,.12);border-color:var(--acid);color:#fff}
 .preview-refresh:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
 @media(max-width:650px){.preview-refresh{padding:8px 9px}}
+
+
+/* AD3N1X design refinement — editorial structure, restrained depth and accessible motion. */
+:root{--surface-glass:rgba(17,21,18,.82);--line-soft:rgba(213,255,69,.13)}
+::selection{background:rgba(213,255,69,.24);color:#fff}
+.hero,.section,.github-layout,.contact-layout{scroll-margin-top:96px}
+.hero{isolation:isolate}
+.hero:after{content:"";position:absolute;z-index:-1;inset:7% -12% 10% 34%;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(213,255,69,.075),transparent 62%);filter:blur(12px)}
+.identity-card,.project-card,.live-preview-card,.education-card,.contact-card{border-radius:16px}
+.identity-card{background:linear-gradient(145deg,rgba(25,32,23,.96),rgba(13,17,14,.96));border-color:rgba(213,255,69,.22);box-shadow:0 24px 70px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035)}
+.project-card,.live-preview-card{overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.13)}
+.project-card:hover,.live-preview-card:hover{border-color:rgba(213,255,69,.48);box-shadow:0 22px 54px rgba(0,0,0,.24)}
+.project-art{background-image:linear-gradient(rgba(213,255,69,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(213,255,69,.035) 1px,transparent 1px),radial-gradient(ellipse at 50% 55%,#28331c,#131811 58%,#0e100e);background-size:30px 30px,30px 30px,auto}
+.project-card:nth-child(2) .project-art{background-image:linear-gradient(rgba(120,210,190,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(120,210,190,.04) 1px,transparent 1px),radial-gradient(ellipse at 50% 55%,#1f3433,#111b1a 58%,#0e100e)}
+.project-card:nth-child(3) .project-art{background-image:linear-gradient(rgba(213,255,69,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(213,255,69,.035) 1px,transparent 1px),radial-gradient(ellipse at 50% 55%,#322c1b,#17150f 58%,#0e100e)}
+.project-content{padding:clamp(18px,2.2vw,26px)}
+.project-description,.section-note,.hero-intro{ text-wrap:pretty }
+.tag-list span{border-radius:999px}
+.case-study-toggle,.project-links a,.btn{border-radius:8px}
+.live-preview-image{background:#141a15}
+.live-preview-image img{object-fit:cover;transition:transform .45s ease}
+.live-preview-card:hover .live-preview-image img{transform:scale(1.018)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--acid);outline-offset:4px}
+@media(max-width:800px){.hero:after{inset:0 0 20% 0}.project-card:hover,.live-preview-card:hover{transform:none}}
+@media(max-width:650px){.identity-card,.project-card,.live-preview-card,.education-card,.contact-card{border-radius:13px}.project-content{padding:18px}.hero:after{display:none}}
+@media(prefers-reduced-motion:reduce){.live-preview-image img{transition:none}.live-preview-card:hover .live-preview-image img{transform:none}}
