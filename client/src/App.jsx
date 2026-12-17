@@ -144,6 +144,8 @@ export default function App() {
   const [showAll, setShowAll] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [repoQuery, setRepoQuery] = useState("");
+  const [liveProjectQuery, setLiveProjectQuery] = useState("");
+  const [liveProjectFilter, setLiveProjectFilter] = useState("all");
   const [showIntroLoader, setShowIntroLoader] = useState(true);
 
   useEffect(() => {
@@ -238,6 +240,16 @@ export default function App() {
     ...autoFeatured.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
   ];
   const liveProjects = [...new Map(projectsToFeature.filter((project) => project.live && !/west\s*citi|portfolio/i.test(project.name)).map((project) => [project.live.replace(/\/$/, ""), project])).values()];
+  const filteredLiveProjects = liveProjects.filter((project) => {
+    const query = liveProjectQuery.trim().toLowerCase();
+    const searchable = [project.name, project.type, project.description, ...(project.stack || [])].join(" ").toLowerCase();
+    const matchesQuery = !query || searchable.includes(query);
+    const type = (project.type || "").toLowerCase();
+    const category = /learning|quiz|education|practice|clone/.test(type) ? "learning"
+      : /product|commerce|business|productivity|assistant/.test(type) ? "products"
+      : "experiments";
+    return matchesQuery && (liveProjectFilter === "all" || category === liveProjectFilter);
+  });
   // Show repositories as soon as GitHub returns them; language metadata is optional.
   const projectsToShow = showAll ? repositories : repositories.slice(0, 8);
   const isRepoListAvailable = repoState === "ready";
@@ -295,7 +307,15 @@ export default function App() {
         <div className="featured-grid featured-grid-top">{projectsToFeature.slice(0, 2).map((project) => <ProjectCard key={project.repo} project={project} />)}</div>
         <p className="section-note auto-feature-note">Featured work is curated; the live gallery below discovers public projects from GitHub automatically.</p>
         <div className="live-work-head"><div><p className="eyebrow">LIVE ON THE WEB</p><h3>See it in action<span>.</span></h3></div><p>Real site previews, live links, and source code in one place. WestCiti and the portfolio itself are intentionally excluded.</p></div>
-        <div className="live-preview-grid">{liveProjects.map((project, index) => <LivePreviewCard key={project.live} project={project} index={index} />)}</div>
+        <div className="live-project-explorer" aria-label="Filter live projects">
+          <label className="live-project-search-label" htmlFor="live-project-search">SEARCH THE PROJECT SHELF</label>
+          <input id="live-project-search" className="live-project-search" type="search" value={liveProjectQuery} onChange={(event) => setLiveProjectQuery(event.target.value)} placeholder="Search projects, tools, or technologies…" />
+          <div className="live-project-filters" role="group" aria-label="Filter projects by type">
+            {[["all", "ALL WORK"], ["products", "PRODUCTS"], ["learning", "LEARNING"], ["experiments", "EXPERIMENTS"]].map(([value, label]) => <button key={value} type="button" className={liveProjectFilter === value ? "active" : ""} aria-pressed={liveProjectFilter === value} onClick={() => setLiveProjectFilter(value)}>{label}</button>)}
+            <span className="live-project-count" aria-live="polite">{filteredLiveProjects.length} / {liveProjects.length} SHOWN</span>
+          </div>
+        </div>
+        {filteredLiveProjects.length ? <div className="live-preview-grid">{filteredLiveProjects.map((project) => <LivePreviewCard key={project.live} project={project} index={liveProjects.indexOf(project)} />)}</div> : <div className="live-project-empty" role="status"><strong>NO MATCHES FOUND</strong><p>Try another search or switch the project filter.</p><button type="button" onClick={() => { setLiveProjectQuery(""); setLiveProjectFilter("all"); }}>RESET EXPLORER ↺</button></div>}
         {repoState === "ready" && <p className="live-gallery-footnote">{liveProjects.length} live project link{liveProjects.length === 1 ? "" : "s"} found from curated builds and public GitHub repositories. Preview availability is checked in your browser as each screenshot loads.</p>}
       </section>
 
