@@ -8,8 +8,8 @@ I build practical software applications and learn through designing, implementin
 
 ## Featured projects
 
-### [QuickCart by AD3N1X](https://quick-cart-three-chi.vercel.app/)
-An independent Nigeria-first commerce platform for small businesses, covering storefronts, product catalogues, seller order management, customer tracking, and delivery updates.
+### [QuickCart by AD3N1X](https://quick-cart-ad3n1x.vercel.app/)
+An independent Global commerce platform for independent sellers and buyers, covering storefronts, product catalogues, seller order management, customer tracking, and delivery updates.
 
 [Source code](https://github.com/Ad3n1x/QuickCart)
 

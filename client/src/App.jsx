@@ -22,7 +22,7 @@ const featuredOverrides = [
     details: "QuickCart is intended to connect buyer shopping with the day-to-day work of an independent seller. The current repository documents storefronts, product catalogues, seller and customer order workflows, checkout/tracking and seller-triggered WhatsApp handoff, alongside an early Business OS foundation. Finance reconciliation, transaction-safe stock/procurement, delivery proof, checkout attribution, abandoned-checkout recovery, auditable AI actions and full tenant-isolation/E2E gates remain unfinished or unverified. QuickCart does not hold buyer funds or promise automated WhatsApp delivery. Real-world seller validation is still needed.",
     focus: ["Buyer and seller workflows", "Storefront and catalogue", "Finance and inventory operations", "Delivery and marketing", "Seller-approved recommendations"],
     stack: ["React", "Node.js", "Express", "MongoDB"],
-    live: "https://quick-cart-three-chi.vercel.app/",
+    live: "https://quick-cart-ad3n1x.vercel.app/",
     repo: "https://github.com/Ad3n1x/QuickCart",
     code: "02"
   },
@@ -110,29 +110,39 @@ function ProjectCard({ project }) {
 
 function LivePreviewCard({ project, index }) {
   const [previewState, setPreviewState] = useState("loading");
+  const [previewDevice, setPreviewDevice] = useState("desktop");
   const [refreshKey, setRefreshKey] = useState(0);
-  const waitForQuickCart = /quickcart/i.test(project.name);
-  const previewTarget = new URL(project.live);
-  previewTarget.searchParams.set("__ad3n1x_preview", String(refreshKey));
-  const screenshotUrl = "https://image.thum.io/get/width/1200/crop/720/maxAge/" + (refreshKey === 0 ? "24" : "0") + "/" + (waitForQuickCart ? "wait/15/" : "") + previewTarget.toString();
+  const previewKey = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const screenshotVariant = previewDevice === "mobile" ? "-mobile" : "";
+  const screenshotUrl = `${import.meta.env.BASE_URL}previews/${previewKey}${screenshotVariant}.png?v=${refreshKey}`;
 
   const refreshPreview = () => {
     setPreviewState("loading");
     setRefreshKey((value) => value + 1);
   };
 
+  const selectPreviewDevice = (device) => {
+    setPreviewDevice(device);
+    setPreviewState("loading");
+    setRefreshKey(0);
+  };
+
   return <article className="live-preview-card">
-    <a className="live-preview-image" href={project.live} target="_blank" rel="noreferrer" aria-label={"Open " + project.name + " live website"}>
-      {previewState !== "error" && <img src={screenshotUrl} alt={project.name + " website preview"} loading={waitForQuickCart ? "eager" : "lazy"} onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("error")} />}
-      {previewState === "loading" && <span className="preview-state">CAPTURING LIVE PREVIEW<span className="preview-dots">…</span></span>}
-      {previewState === "error" && <span className="preview-fallback"><b>{getProjectMark(project.name)}</b><small>Preview unavailable</small></span>}
-      {previewState === "ready" && <span className="preview-ready">PREVIEW READY <i /></span>}
+    <a className={`live-preview-image ${previewDevice === "mobile" ? "is-mobile" : ""}`} href={project.live} target="_blank" rel="noreferrer" aria-label={"Open " + project.name + " live website"}>
+      {previewState !== "error" && <img src={screenshotUrl} alt={project.name + " " + previewDevice + " website preview"} loading={index < 2 ? "eager" : "lazy"} decoding="async" onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("error")} />}
+      {previewState === "loading" && <span className="preview-state" role="status" aria-live="polite">LOADING PROJECT CAPTURE<span className="preview-dots">…</span></span>}
+      {previewState === "error" && <span className="preview-fallback"><b>{getProjectMark(project.name)}</b><small>Preview unavailable — open the live project instead</small></span>}
+      {previewState === "ready" && <span className="preview-ready">CAPTURE READY <i /></span>}
       <span className="preview-open">OPEN LIVE ↗</span>
     </a>
     <div className="live-preview-info">
       <div><span className="preview-number">{String(index + 1).padStart(2, "0")}</span><h3>{project.name}</h3></div>
+      <div className="preview-device-switch" role="group" aria-label={project.name + " screenshot size"}>
+        <button type="button" aria-label="Desktop preview" aria-pressed={previewDevice === "desktop"} onClick={() => selectPreviewDevice("desktop")}>DESKTOP</button>
+        <button type="button" aria-label="Mobile preview" aria-pressed={previewDevice === "mobile"} onClick={() => selectPreviewDevice("mobile")}>MOBILE</button>
+      </div>
       <p>{project.description}</p>
-      <div className="live-preview-bottom"><span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span><span className="live-preview-links">{project.projectPage && <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>CASE STUDY ↗</a>}<a href={project.repo} target="_blank" rel="noreferrer">SOURCE ↗</a><button className="preview-refresh" type="button" onClick={refreshPreview}>REFRESH PREVIEW ↻</button></span></div>
+      <div className="live-preview-bottom"><span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span><span className="live-preview-links">{project.projectPage && <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>CASE STUDY ↗</a>}<a href={project.repo} target="_blank" rel="noreferrer">SOURCE ↗</a><button className="preview-refresh" type="button" onClick={refreshPreview}>RELOAD CAPTURE ↻</button></span></div>
     </div>
   </article>;
 }
@@ -144,6 +154,8 @@ export default function App() {
   const [showAll, setShowAll] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [repoQuery, setRepoQuery] = useState("");
+  const [liveProjectQuery, setLiveProjectQuery] = useState("");
+  const [liveProjectFilter, setLiveProjectFilter] = useState("all");
   const [showIntroLoader, setShowIntroLoader] = useState(true);
 
   useEffect(() => {
@@ -238,6 +250,16 @@ export default function App() {
     ...autoFeatured.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
   ];
   const liveProjects = [...new Map(projectsToFeature.filter((project) => project.live && !/west\s*citi|portfolio/i.test(project.name)).map((project) => [project.live.replace(/\/$/, ""), project])).values()];
+  const filteredLiveProjects = liveProjects.filter((project) => {
+    const query = liveProjectQuery.trim().toLowerCase();
+    const searchable = [project.name, project.type, project.description, project.details, ...(project.stack || []), ...(project.focus || [])].join(" ").toLowerCase();
+    const matchesQuery = !query || searchable.includes(query);
+    const type = (project.type || "").toLowerCase();
+    const category = /learning|quiz|education|practice|clone/.test(type) ? "learning"
+      : /product|commerce|business|productivity|assistant/.test(type) ? "products"
+      : "experiments";
+    return matchesQuery && (liveProjectFilter === "all" || category === liveProjectFilter);
+  });
   // Show repositories as soon as GitHub returns them; language metadata is optional.
   const projectsToShow = showAll ? repositories : repositories.slice(0, 8);
   const isRepoListAvailable = repoState === "ready";
@@ -294,9 +316,17 @@ export default function App() {
         <div className="section-head"><div><p className="eyebrow">01 / SELECTED WORK</p><h2>Made to be<br /><span>explored.</span></h2></div><p className="section-note">Two featured builds, chosen to lead with product thinking and practical engineering. Open the live experience or inspect the source.</p></div>
         <div className="featured-grid featured-grid-top">{projectsToFeature.slice(0, 2).map((project) => <ProjectCard key={project.repo} project={project} />)}</div>
         <p className="section-note auto-feature-note">Featured work is curated; the live gallery below discovers public projects from GitHub automatically.</p>
-        <div className="live-work-head"><div><p className="eyebrow">LIVE ON THE WEB</p><h3>See it in action<span>.</span></h3></div><p>Real site previews, live links, and source code in one place. WestCiti and the portfolio itself are intentionally excluded.</p></div>
-        <div className="live-preview-grid">{liveProjects.map((project, index) => <LivePreviewCard key={project.live} project={project} index={index} />)}</div>
-        {repoState === "ready" && <p className="live-gallery-footnote">{liveProjects.length} live project link{liveProjects.length === 1 ? "" : "s"} found from curated builds and public GitHub repositories. Preview availability is checked in your browser as each screenshot loads.</p>}
+        <div className="live-work-head"><div><p className="eyebrow">LIVE ON THE WEB</p><h3>See it in action<span>.</span></h3></div><p>Captured desktop and mobile previews, live links, and source code in one place. WestCiti and the portfolio itself are intentionally excluded.</p></div>
+        <div className="live-project-explorer" aria-label="Filter live projects">
+          <label className="live-project-search-label" htmlFor="live-project-search">SEARCH THE PROJECT SHELF</label>
+          <input id="live-project-search" className="live-project-search" type="search" value={liveProjectQuery} onChange={(event) => setLiveProjectQuery(event.target.value)} placeholder="Search projects, tools, or technologies…" />
+          <div className="live-project-filters" role="group" aria-label="Filter projects by type">
+            {[["all", "ALL WORK"], ["products", "PRODUCTS"], ["learning", "LEARNING"], ["experiments", "EXPERIMENTS"]].map(([value, label]) => <button key={value} type="button" className={liveProjectFilter === value ? "active" : ""} aria-pressed={liveProjectFilter === value} onClick={() => setLiveProjectFilter(value)}>{label}</button>)}
+            <span className="live-project-count" aria-live="polite">{filteredLiveProjects.length} / {liveProjects.length} SHOWN</span>
+          </div>
+        </div>
+        {filteredLiveProjects.length ? <div className="live-preview-grid">{filteredLiveProjects.map((project) => <LivePreviewCard key={project.live} project={project} index={liveProjects.indexOf(project)} />)}</div> : <div className="live-project-empty" role="status"><strong>NO MATCHES FOUND</strong><p>Try another search or switch the project filter.</p><button type="button" onClick={() => { setLiveProjectQuery(""); setLiveProjectFilter("all"); }}>RESET EXPLORER ↺</button></div>}
+        {repoState === "ready" && <p className="live-gallery-footnote">{liveProjects.length} live project link{liveProjects.length === 1 ? "" : "s"} found from curated builds and public GitHub repositories. Desktop and mobile captures are refreshed automatically from deployed projects.</p>}
       </section>
 
       <section id="approach" className="approach-section">
