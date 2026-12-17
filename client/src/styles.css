@@ -842,3 +842,17 @@ main section[id]{scroll-margin-top:calc(82px + 16px)}
   .live-preview-card:hover,.project-card:hover{transform:none}
   .live-preview-card:hover .live-preview-image img,.project-card:hover .project-art img{transform:none;filter:none}
 }
+
+
+/* Captured project previews: switch between real desktop and mobile screenshots */
+.preview-device-switch{display:flex;align-items:center;gap:6px;margin:12px 0}
+.preview-device-switch button{min-height:30px;padding:7px 10px;background:transparent;border:1px solid #30392d;color:#a5b09a;font:8px var(--mono);letter-spacing:.07em;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.preview-device-switch button[aria-pressed="true"]{background:var(--acid);border-color:var(--acid);color:#11150b}
+.preview-device-switch button:hover,.preview-device-switch button:focus-visible{border-color:var(--acid);outline-offset:3px}
+.live-preview-image.is-mobile{aspect-ratio:390/844;width:min(100%,194px);margin-inline:auto;background:#090b09;border-inline:1px solid #2b3329}
+.live-preview-image.is-mobile img{object-fit:contain;object-position:top center}
+.preview-fallback small{max-width:90%;text-align:center;line-height:1.6}
+@media(max-width:650px){
+  .preview-device-switch{margin:10px 0 12px}
+  .live-preview-image.is-mobile{width:min(100%,180px)}
+}
