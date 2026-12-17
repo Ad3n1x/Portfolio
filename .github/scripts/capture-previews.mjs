@@ -1,79 +1,16 @@
 import { chromium } from 'playwright';
 import { mkdir, copyFile } from 'node:fs/promises';
 
-const slugify = (value) => value.toLowerCase()
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-|-$/g, '');
-
-const featuredTargets = [
+const targets = [
   { name: 'ADVERSE', url: 'https://adverse-web.onrender.com/', slug: 'adverse' },
   { name: 'QuickCart', url: 'https://quick-cart-ad3n1x.vercel.app/', slug: 'quickcart' },
   { name: 'UNI-TRACK', url: 'https://unitrack-app.vercel.app/', slug: 'uni-track' },
   { name: 'Quiz App', url: 'https://quiz-app-henna-omega.vercel.app/', slug: 'quiz-app' },
-  { name: 'Cuewise', url: 'https://ai-conv-help.vercel.app/', slug: 'cuewise' }
+  { name: 'Cuewise', url: 'https://ai-conv-help.vercel.app/', slug: 'cuewise' },
+  { name: 'Blog', url: 'https://blog-38w7.vercel.app/', slug: 'blog' },
+  { name: 'Mixlr Clone', url: 'https://mixlr-zeta.vercel.app/', slug: 'mixlr-clone' },
+  { name: 'PiggyVest Clone', url: 'https://piggyvest-nu.vercel.app/', slug: 'piggyvest-clone' }
 ];
-
-const headers = {
-  Accept: 'application/vnd.github+json',
-  'User-Agent': 'AD3N1X-Portfolio-Preview-Worker'
-};
-if (process.env.GITHUB_TOKEN) {
-  headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
-}
-
-const repoResponse = await fetch(
-  'https://api.github.com/users/Ad3n1x/repos?per_page=100&sort=updated',
-  { headers }
-);
-if (!repoResponse.ok) {
-  throw new Error('GitHub project discovery failed with HTTP ' + repoResponse.status);
-}
-
-const repositories = await repoResponse.json();
-if (!Array.isArray(repositories)) {
-  throw new Error('GitHub project discovery returned an unexpected response.');
-}
-
-const pinnedRepoNames = new Set([
-  'adverse', 'quickcart', 'uni-track', 'quiz-app', 'ai-conv-help'
-]);
-
-const autoTargets = repositories
-  .filter((repo) => repo.private !== true && !repo.fork && !repo.archived)
-  .filter((repo) => !/west\s*citi|portfolio/i.test(repo.name || ''))
-  .filter((repo) => !pinnedRepoNames.has((repo.name || '').toLowerCase()))
-  .filter((repo) => typeof repo.homepage === 'string' &&
-    /^https?:\/\//i.test(repo.homepage.trim()))
-  .filter((repo) => typeof repo.description === 'string' && repo.description.trim())
-  .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
-  .map((repo) => {
-    const cloneBrand = /piggyvest/i.test(repo.name) ? 'PiggyVest'
-      : /mixlr/i.test(repo.name) ? 'Mixlr'
-      : null;
-    const name = cloneBrand
-      ? cloneBrand + ' Clone'
-      : repo.name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-    return { name, url: repo.homepage.trim(), slug: slugify(name) };
-  });
-
-const seenUrls = new Set();
-const seenSlugs = new Set();
-const targets = [...featuredTargets, ...autoTargets].filter((target) => {
-  const normalizedUrl = target.url.replace(/\/+$/, '');
-  if (seenUrls.has(normalizedUrl)) return false;
-  if (seenSlugs.has(target.slug)) {
-    throw new Error('Duplicate preview filename for ' + target.name + ': ' + target.slug);
-  }
-  seenUrls.add(normalizedUrl);
-  seenSlugs.add(target.slug);
-  return true;
-}).slice(0, 20);
-
-if (targets.length < featuredTargets.length) {
-  throw new Error('Not all curated project targets were included in the capture list.');
-}
-
-console.log('Discovered ' + targets.length + ' public live project previews.');
 
 const outputDirs = ['multimedia/previews', 'client/public/previews'];
 for (const directory of outputDirs) {
@@ -159,5 +96,4 @@ if (captured !== targets.length) {
   throw new Error('Only captured ' + captured + ' of ' + targets.length +
     ' project previews. Existing committed previews were left untouched. ' + failures.join('; '));
 }
-console.log('Captured ' + captured + ' of ' + targets.length +
-  ' public projects at desktop and mobile sizes.');
+console.log('Captured ' + captured + ' deployed projects at desktop and mobile sizes.');
