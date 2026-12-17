@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   build:
-    name: Build and syntax validation
+    name: Build and visual validation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,13 +34,19 @@ jobs:
       - name: Install backend dependencies
         run: npm install --prefix server --no-audit --no-fund
 
-      - name: Build React frontend
-        run: npm run build --prefix client
-
       - name: Install Playwright Chromium
         run: |
           npm install --no-save --prefix client playwright --no-audit --no-fund
           cd client && npx playwright install --with-deps chromium
+
+      - name: Validate screenshot worker syntax
+        run: node --check .github/scripts/capture-previews.mjs
+
+      - name: Capture all deployed project previews
+        run: node .github/scripts/capture-previews.mjs
+
+      - name: Build React frontend with real project captures
+        run: npm run build --prefix client
 
       - name: Run responsive and exploration checks
         run: |
@@ -49,16 +55,16 @@ jobs:
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
           node client/scripts/portfolio-smoke.mjs
 
-      - name: Upload responsive screenshots
+      - name: Upload responsive and project screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: portfolio-responsive-screenshots
-          path: client/test-results/*.png
+          path: |
+            client/test-results/*.png
+            multimedia/previews/*.png
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Check API and screenshot worker syntax
-        run: |
-          node --check server/src/index.js
-          node --check .github/scripts/capture-previews.mjs
+      - name: Check Express API syntax
+        run: node --check server/src/index.js
