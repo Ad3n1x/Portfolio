@@ -22,7 +22,7 @@ const featuredOverrides = [
     details: "QuickCart is intended to connect buyer shopping with the day-to-day work of an independent seller. The current repository documents storefronts, product catalogues, seller and customer order workflows, checkout/tracking and seller-triggered WhatsApp handoff, alongside an early Business OS foundation. Finance reconciliation, transaction-safe stock/procurement, delivery proof, checkout attribution, abandoned-checkout recovery, auditable AI actions and full tenant-isolation/E2E gates remain unfinished or unverified. QuickCart does not hold buyer funds or promise automated WhatsApp delivery. Real-world seller validation is still needed.",
     focus: ["Buyer and seller workflows", "Storefront and catalogue", "Finance and inventory operations", "Delivery and marketing", "Seller-approved recommendations"],
     stack: ["React", "Node.js", "Express", "MongoDB"],
-    live: "https://quick-cart-three-chi.vercel.app/",
+    live: "https://quick-cart-ad3n1x.vercel.app/",
     repo: "https://github.com/Ad3n1x/QuickCart",
     code: "02"
   },
@@ -111,19 +111,36 @@ function ProjectCard({ project }) {
 function LivePreviewCard({ project, index }) {
   const [previewState, setPreviewState] = useState("loading");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [useRemotePreview, setUseRemotePreview] = useState(false);
   const waitForQuickCart = /quickcart/i.test(project.name);
   const previewTarget = new URL(project.live);
   previewTarget.searchParams.set("__ad3n1x_preview", String(refreshKey));
   const screenshotUrl = "https://image.thum.io/get/width/1200/crop/720/maxAge/" + (refreshKey === 0 ? "24" : "0") + "/" + (waitForQuickCart ? "wait/15/" : "") + previewTarget.toString();
+  const previewKey = /quickcart/i.test(project.name) ? "quickcart"
+    : /adverse/i.test(project.name) ? "adverse"
+    : /uni[ -]?track/i.test(project.name) ? "unitrack"
+    : null;
+  const localPreviewUrl = previewKey ? `${import.meta.env.BASE_URL}previews/${previewKey}.png` : null;
+  const imageSource = !useRemotePreview && localPreviewUrl ? localPreviewUrl : screenshotUrl;
 
   const refreshPreview = () => {
     setPreviewState("loading");
+    setUseRemotePreview(true);
     setRefreshKey((value) => value + 1);
+  };
+
+  const handlePreviewError = () => {
+    if (!useRemotePreview && localPreviewUrl) {
+      setUseRemotePreview(true);
+      setPreviewState("loading");
+      return;
+    }
+    setPreviewState("error");
   };
 
   return <article className="live-preview-card">
     <a className="live-preview-image" href={project.live} target="_blank" rel="noreferrer" aria-label={"Open " + project.name + " live website"}>
-      {previewState !== "error" && <img src={screenshotUrl} alt={project.name + " website preview"} loading={waitForQuickCart ? "eager" : "lazy"} onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("error")} />}
+      {previewState !== "error" && <img src={imageSource} alt={project.name + " website preview"} loading={index < 2 ? "eager" : "lazy"} decoding="async" onLoad={() => setPreviewState("ready")} onError={handlePreviewError} />}
       {previewState === "loading" && <span className="preview-state">CAPTURING LIVE PREVIEW<span className="preview-dots">…</span></span>}
       {previewState === "error" && <span className="preview-fallback"><b>{getProjectMark(project.name)}</b><small>Preview unavailable</small></span>}
       {previewState === "ready" && <span className="preview-ready">PREVIEW READY <i /></span>}
@@ -242,7 +259,7 @@ export default function App() {
   const liveProjects = [...new Map(projectsToFeature.filter((project) => project.live && !/west\s*citi|portfolio/i.test(project.name)).map((project) => [project.live.replace(/\/$/, ""), project])).values()];
   const filteredLiveProjects = liveProjects.filter((project) => {
     const query = liveProjectQuery.trim().toLowerCase();
-    const searchable = [project.name, project.type, project.description, ...(project.stack || [])].join(" ").toLowerCase();
+    const searchable = [project.name, project.type, project.description, project.details, ...(project.stack || []), ...(project.focus || [])].join(" ").toLowerCase();
     const matchesQuery = !query || searchable.includes(query);
     const type = (project.type || "").toLowerCase();
     const category = /learning|quiz|education|practice|clone/.test(type) ? "learning"
