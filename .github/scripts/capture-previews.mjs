@@ -40,10 +40,10 @@ const pinnedRepoNames = new Set([
 
 const autoTargets = repositories
   .filter((repo) => repo.private !== true && !repo.fork && !repo.archived)
-  .filter((repo) => !/west\\s*citi|portfolio/i.test(repo.name || ''))
+  .filter((repo) => !/west\s*citi|portfolio/i.test(repo.name || ''))
   .filter((repo) => !pinnedRepoNames.has((repo.name || '').toLowerCase()))
   .filter((repo) => typeof repo.homepage === 'string' &&
-    /^https?:\\/\\//i.test(repo.homepage.trim()))
+    /^https?:\/\//i.test(repo.homepage.trim()))
   .filter((repo) => typeof repo.description === 'string' && repo.description.trim())
   .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
   .map((repo) => {
@@ -52,14 +52,14 @@ const autoTargets = repositories
       : null;
     const name = cloneBrand
       ? cloneBrand + ' Clone'
-      : repo.name.replace(/[-_]+/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+      : repo.name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
     return { name, url: repo.homepage.trim(), slug: slugify(name) };
   });
 
 const seenUrls = new Set();
 const seenSlugs = new Set();
 const targets = [...featuredTargets, ...autoTargets].filter((target) => {
-  const normalizedUrl = target.url.replace(/\\/+$/, '');
+  const normalizedUrl = target.url.replace(/\/+$/, '');
   if (seenUrls.has(normalizedUrl)) return false;
   if (seenSlugs.has(target.slug)) {
     throw new Error('Duplicate preview filename for ' + target.name + ': ' + target.slug);
