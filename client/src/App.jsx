@@ -110,18 +110,26 @@ function ProjectCard({ project }) {
 
 function LivePreviewCard({ project, index }) {
   const [previewState, setPreviewState] = useState("loading");
+  const [previewDevice, setPreviewDevice] = useState("desktop");
   const [refreshKey, setRefreshKey] = useState(0);
   const previewKey = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const screenshotUrl = `${import.meta.env.BASE_URL}previews/${previewKey}.png?v=${refreshKey}`;
+  const screenshotVariant = previewDevice === "mobile" ? "-mobile" : "";
+  const screenshotUrl = `${import.meta.env.BASE_URL}previews/${previewKey}${screenshotVariant}.png?v=${refreshKey}`;
 
   const refreshPreview = () => {
     setPreviewState("loading");
     setRefreshKey((value) => value + 1);
   };
 
+  const selectPreviewDevice = (device) => {
+    setPreviewDevice(device);
+    setPreviewState("loading");
+    setRefreshKey(0);
+  };
+
   return <article className="live-preview-card">
-    <a className="live-preview-image" href={project.live} target="_blank" rel="noreferrer" aria-label={"Open " + project.name + " live website"}>
-      {previewState !== "error" && <img src={screenshotUrl} alt={project.name + " website preview"} loading={index < 2 ? "eager" : "lazy"} decoding="async" onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("error")} />}
+    <a className={`live-preview-image ${previewDevice === "mobile" ? "is-mobile" : ""}`} href={project.live} target="_blank" rel="noreferrer" aria-label={"Open " + project.name + " live website"}>
+      {previewState !== "error" && <img src={screenshotUrl} alt={project.name + " " + previewDevice + " website preview"} loading={index < 2 ? "eager" : "lazy"} decoding="async" onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("error")} />}
       {previewState === "loading" && <span className="preview-state" role="status" aria-live="polite">LOADING PROJECT CAPTURE<span className="preview-dots">…</span></span>}
       {previewState === "error" && <span className="preview-fallback"><b>{getProjectMark(project.name)}</b><small>Preview unavailable — open the live project instead</small></span>}
       {previewState === "ready" && <span className="preview-ready">CAPTURE READY <i /></span>}
@@ -129,6 +137,10 @@ function LivePreviewCard({ project, index }) {
     </a>
     <div className="live-preview-info">
       <div><span className="preview-number">{String(index + 1).padStart(2, "0")}</span><h3>{project.name}</h3></div>
+      <div className="preview-device-switch" role="group" aria-label={project.name + " screenshot size"}>
+        <button type="button" aria-label="Desktop preview" aria-pressed={previewDevice === "desktop"} onClick={() => selectPreviewDevice("desktop")}>DESKTOP</button>
+        <button type="button" aria-label="Mobile preview" aria-pressed={previewDevice === "mobile"} onClick={() => selectPreviewDevice("mobile")}>MOBILE</button>
+      </div>
       <p>{project.description}</p>
       <div className="live-preview-bottom"><span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span><span className="live-preview-links">{project.projectPage && <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>CASE STUDY ↗</a>}<a href={project.repo} target="_blank" rel="noreferrer">SOURCE ↗</a><button className="preview-refresh" type="button" onClick={refreshPreview}>RELOAD CAPTURE ↻</button></span></div>
     </div>
@@ -304,7 +316,7 @@ export default function App() {
         <div className="section-head"><div><p className="eyebrow">01 / SELECTED WORK</p><h2>Made to be<br /><span>explored.</span></h2></div><p className="section-note">Two featured builds, chosen to lead with product thinking and practical engineering. Open the live experience or inspect the source.</p></div>
         <div className="featured-grid featured-grid-top">{projectsToFeature.slice(0, 2).map((project) => <ProjectCard key={project.repo} project={project} />)}</div>
         <p className="section-note auto-feature-note">Featured work is curated; the live gallery below discovers public projects from GitHub automatically.</p>
-        <div className="live-work-head"><div><p className="eyebrow">LIVE ON THE WEB</p><h3>See it in action<span>.</span></h3></div><p>Real site previews, live links, and source code in one place. WestCiti and the portfolio itself are intentionally excluded.</p></div>
+        <div className="live-work-head"><div><p className="eyebrow">LIVE ON THE WEB</p><h3>See it in action<span>.</span></h3></div><p>Captured desktop and mobile previews, live links, and source code in one place. WestCiti and the portfolio itself are intentionally excluded.</p></div>
         <div className="live-project-explorer" aria-label="Filter live projects">
           <label className="live-project-search-label" htmlFor="live-project-search">SEARCH THE PROJECT SHELF</label>
           <input id="live-project-search" className="live-project-search" type="search" value={liveProjectQuery} onChange={(event) => setLiveProjectQuery(event.target.value)} placeholder="Search projects, tools, or technologies…" />
@@ -314,7 +326,7 @@ export default function App() {
           </div>
         </div>
         {filteredLiveProjects.length ? <div className="live-preview-grid">{filteredLiveProjects.map((project) => <LivePreviewCard key={project.live} project={project} index={liveProjects.indexOf(project)} />)}</div> : <div className="live-project-empty" role="status"><strong>NO MATCHES FOUND</strong><p>Try another search or switch the project filter.</p><button type="button" onClick={() => { setLiveProjectQuery(""); setLiveProjectFilter("all"); }}>RESET EXPLORER ↺</button></div>}
-        {repoState === "ready" && <p className="live-gallery-footnote">{liveProjects.length} live project link{liveProjects.length === 1 ? "" : "s"} found from curated builds and public GitHub repositories. Preview availability is checked in your browser as each screenshot loads.</p>}
+        {repoState === "ready" && <p className="live-gallery-footnote">{liveProjects.length} live project link{liveProjects.length === 1 ? "" : "s"} found from curated builds and public GitHub repositories. Desktop and mobile captures are refreshed automatically from deployed projects.</p>}
       </section>
 
       <section id="approach" className="approach-section">
