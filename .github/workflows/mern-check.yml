@@ -36,8 +36,8 @@ jobs:
 
       - name: Install Playwright Chromium
         run: |
-          npm install --no-save --prefix client playwright --no-audit --no-fund
-          cd client && npx playwright install --with-deps chromium
+          npm install --no-save playwright --no-audit --no-fund
+          npx playwright install --with-deps chromium
 
       - name: Validate screenshot worker syntax
         run: node --check .github/scripts/capture-previews.mjs
