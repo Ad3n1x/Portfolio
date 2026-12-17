@@ -111,45 +111,26 @@ function ProjectCard({ project }) {
 function LivePreviewCard({ project, index }) {
   const [previewState, setPreviewState] = useState("loading");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [useRemotePreview, setUseRemotePreview] = useState(false);
-  const waitForQuickCart = /quickcart/i.test(project.name);
-  const previewTarget = new URL(project.live);
-  previewTarget.searchParams.set("__ad3n1x_preview", String(refreshKey));
-  const screenshotUrl = "https://image.thum.io/get/width/1200/crop/720/maxAge/" + (refreshKey === 0 ? "24" : "0") + "/" + (waitForQuickCart ? "wait/15/" : "") + previewTarget.toString();
-  const previewKey = /quickcart/i.test(project.name) ? "quickcart"
-    : /adverse/i.test(project.name) ? "adverse"
-    : /uni[ -]?track/i.test(project.name) ? "unitrack"
-    : null;
-  const localPreviewUrl = previewKey ? `${import.meta.env.BASE_URL}previews/${previewKey}.png` : null;
-  const imageSource = !useRemotePreview && localPreviewUrl ? localPreviewUrl : screenshotUrl;
+  const previewKey = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const screenshotUrl = `${import.meta.env.BASE_URL}previews/${previewKey}.png?v=${refreshKey}`;
 
   const refreshPreview = () => {
     setPreviewState("loading");
-    setUseRemotePreview(true);
     setRefreshKey((value) => value + 1);
-  };
-
-  const handlePreviewError = () => {
-    if (!useRemotePreview && localPreviewUrl) {
-      setUseRemotePreview(true);
-      setPreviewState("loading");
-      return;
-    }
-    setPreviewState("error");
   };
 
   return <article className="live-preview-card">
     <a className="live-preview-image" href={project.live} target="_blank" rel="noreferrer" aria-label={"Open " + project.name + " live website"}>
-      {previewState !== "error" && <img src={imageSource} alt={project.name + " website preview"} loading={index < 2 ? "eager" : "lazy"} decoding="async" onLoad={() => setPreviewState("ready")} onError={handlePreviewError} />}
-      {previewState === "loading" && <span className="preview-state">CAPTURING LIVE PREVIEW<span className="preview-dots">…</span></span>}
-      {previewState === "error" && <span className="preview-fallback"><b>{getProjectMark(project.name)}</b><small>Preview unavailable</small></span>}
-      {previewState === "ready" && <span className="preview-ready">PREVIEW READY <i /></span>}
+      {previewState !== "error" && <img src={screenshotUrl} alt={project.name + " website preview"} loading={index < 2 ? "eager" : "lazy"} decoding="async" onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("error")} />}
+      {previewState === "loading" && <span className="preview-state" role="status" aria-live="polite">LOADING PROJECT CAPTURE<span className="preview-dots">…</span></span>}
+      {previewState === "error" && <span className="preview-fallback"><b>{getProjectMark(project.name)}</b><small>Preview unavailable — open the live project instead</small></span>}
+      {previewState === "ready" && <span className="preview-ready">CAPTURE READY <i /></span>}
       <span className="preview-open">OPEN LIVE ↗</span>
     </a>
     <div className="live-preview-info">
       <div><span className="preview-number">{String(index + 1).padStart(2, "0")}</span><h3>{project.name}</h3></div>
       <p>{project.description}</p>
-      <div className="live-preview-bottom"><span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span><span className="live-preview-links">{project.projectPage && <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>CASE STUDY ↗</a>}<a href={project.repo} target="_blank" rel="noreferrer">SOURCE ↗</a><button className="preview-refresh" type="button" onClick={refreshPreview}>REFRESH PREVIEW ↻</button></span></div>
+      <div className="live-preview-bottom"><span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span><span className="live-preview-links">{project.projectPage && <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>CASE STUDY ↗</a>}<a href={project.repo} target="_blank" rel="noreferrer">SOURCE ↗</a><button className="preview-refresh" type="button" onClick={refreshPreview}>RELOAD CAPTURE ↻</button></span></div>
     </div>
   </article>;
 }
