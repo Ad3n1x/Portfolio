@@ -1,14 +1,84 @@
 import { chromium } from 'playwright';
 import { mkdir, copyFile } from 'node:fs/promises';
 
-const targets = [
-  { name: 'adverse', url: 'https://adverse-web.onrender.com/' },
-  { name: 'unitrack', url: 'https://unitrack-app.vercel.app/' },
-  { name: 'quickcart', url: 'https://quick-cart-ad3n1x.vercel.app/' }
+const slugify = (value) => value.toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+
+const featuredTargets = [
+  { name: 'ADVERSE', url: 'https://adverse-web.onrender.com/', slug: 'adverse' },
+  { name: 'QuickCart', url: 'https://quick-cart-ad3n1x.vercel.app/', slug: 'quickcart' },
+  { name: 'UNI-TRACK', url: 'https://unitrack-app.vercel.app/', slug: 'uni-track' },
+  { name: 'Quiz App', url: 'https://quiz-app-henna-omega.vercel.app/', slug: 'quiz-app' },
+  { name: 'Cuewise', url: 'https://ai-conv-help.vercel.app/', slug: 'cuewise' }
 ];
 
+const headers = {
+  Accept: 'application/vnd.github+json',
+  'User-Agent': 'AD3N1X-Portfolio-Preview-Worker'
+};
+if (process.env.GITHUB_TOKEN) {
+  headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+}
+
+const repoResponse = await fetch(
+  'https://api.github.com/users/Ad3n1x/repos?per_page=100&sort=updated',
+  { headers }
+);
+if (!repoResponse.ok) {
+  throw new Error('GitHub project discovery failed with HTTP ' + repoResponse.status);
+}
+
+const repositories = await repoResponse.json();
+if (!Array.isArray(repositories)) {
+  throw new Error('GitHub project discovery returned an unexpected response.');
+}
+
+const pinnedRepoNames = new Set([
+  'adverse', 'quickcart', 'uni-track', 'quiz-app', 'ai-conv-help'
+]);
+
+const autoTargets = repositories
+  .filter((repo) => repo.private !== true && !repo.fork && !repo.archived)
+  .filter((repo) => !/west\\s*citi|portfolio/i.test(repo.name || ''))
+  .filter((repo) => !pinnedRepoNames.has((repo.name || '').toLowerCase()))
+  .filter((repo) => typeof repo.homepage === 'string' &&
+    /^https?:\\/\\//i.test(repo.homepage.trim()))
+  .filter((repo) => typeof repo.description === 'string' && repo.description.trim())
+  .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+  .map((repo) => {
+    const cloneBrand = /piggyvest/i.test(repo.name) ? 'PiggyVest'
+      : /mixlr/i.test(repo.name) ? 'Mixlr'
+      : null;
+    const name = cloneBrand
+      ? cloneBrand + ' Clone'
+      : repo.name.replace(/[-_]+/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+    return { name, url: repo.homepage.trim(), slug: slugify(name) };
+  });
+
+const seenUrls = new Set();
+const seenSlugs = new Set();
+const targets = [...featuredTargets, ...autoTargets].filter((target) => {
+  const normalizedUrl = target.url.replace(/\\/+$/, '');
+  if (seenUrls.has(normalizedUrl)) return false;
+  if (seenSlugs.has(target.slug)) {
+    throw new Error('Duplicate preview filename for ' + target.name + ': ' + target.slug);
+  }
+  seenUrls.add(normalizedUrl);
+  seenSlugs.add(target.slug);
+  return true;
+}).slice(0, 20);
+
+if (targets.length < featuredTargets.length) {
+  throw new Error('Not all curated project targets were included in the capture list.');
+}
+
+console.log('Discovered ' + targets.length + ' public live project previews.');
+
 const outputDirs = ['multimedia/previews', 'client/public/previews'];
-for (const directory of outputDirs) await mkdir(directory, { recursive: true });
+for (const directory of outputDirs) {
+  await mkdir(directory, { recursive: true });
+}
 
 const browser = await chromium.launch({ headless: true });
 let captured = 0;
@@ -32,8 +102,11 @@ try {
         throw new Error('HTTP ' + (response?.status() ?? 'no response'));
       }
 
-      // QuickCart needs the full 15-second settling window before capture.
-      await page.waitForTimeout(target.name === 'quickcart' ? 15000 : 8000);
+      // QuickCart gets the full 15-second settling window before capture.
+      const settleTime = target.slug === 'quickcart' ? 15000
+        : target.slug === 'adverse' ? 8000
+        : 6000;
+      await page.waitForTimeout(settleTime);
       await page.evaluate(async () => {
         if (document.fonts?.ready) await document.fonts.ready;
         const visibleImages = [...document.images].filter((image) => {
@@ -45,26 +118,26 @@ try {
         window.scrollTo(0, 0);
       });
 
-      const desktopPath = 'multimedia/previews/' + target.name + '.png';
+      const desktopPath = 'multimedia/previews/' + target.slug + '.png';
       await page.screenshot({
         path: desktopPath,
         type: 'png',
         fullPage: false,
         animations: 'disabled'
       });
-      await copyFile(desktopPath, 'client/public/previews/' + target.name + '.png');
+      await copyFile(desktopPath, 'client/public/previews/' + target.slug + '.png');
 
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(900);
       await page.evaluate(() => window.scrollTo(0, 0));
-      const mobilePath = 'multimedia/previews/' + target.name + '-mobile.png';
+      const mobilePath = 'multimedia/previews/' + target.slug + '-mobile.png';
       await page.screenshot({
         path: mobilePath,
         type: 'png',
         fullPage: false,
         animations: 'disabled'
       });
-      await copyFile(mobilePath, 'client/public/previews/' + target.name + '-mobile.png');
+      await copyFile(mobilePath, 'client/public/previews/' + target.slug + '-mobile.png');
 
       captured++;
       console.log('Captured desktop and mobile ' + target.name + ' (' + response.status() + ')');
@@ -87,4 +160,4 @@ if (captured !== targets.length) {
     ' project previews. Existing committed previews were left untouched. ' + failures.join('; '));
 }
 console.log('Captured ' + captured + ' of ' + targets.length +
-  ' deployed projects at desktop and mobile sizes.');
+  ' public projects at desktop and mobile sizes.');
