@@ -82,6 +82,22 @@ try {
       throw new Error("Case study disclosure did not open at " + viewport.width + "px");
     }
 
+    const mobilePreviewButton = page.getByRole("button", { name: "Mobile preview" }).first();
+    await mobilePreviewButton.click();
+    const previewImage = page.locator(".live-preview-image").first();
+    if (!(await previewImage.getAttribute("class")).includes("is-mobile")) {
+      throw new Error("Mobile screenshot view did not activate at " + viewport.width + "px");
+    }
+    const mobileSource = await previewImage.locator("img").getAttribute("src");
+    if (!mobileSource?.includes("-mobile.png")) {
+      throw new Error("Mobile screenshot asset was not selected at " + viewport.width + "px");
+    }
+
+    await page.getByRole("button", { name: "Desktop preview" }).first().click();
+    if ((await previewImage.getAttribute("class")).includes("is-mobile")) {
+      throw new Error("Desktop screenshot view did not restore at " + viewport.width + "px");
+    }
+
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: "client/test-results/portfolio-" + viewport.width + "x" + viewport.height + ".png",
