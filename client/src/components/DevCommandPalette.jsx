@@ -16,14 +16,27 @@ export default function DevCommandPalette({
   const inputRef = useRef(null);
 
   const commands = useMemo(() => {
+    const scrollBehavior = () =>
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+    const scrollToSection = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === "home") {
+        window.scrollTo({ top: 0, behavior: scrollBehavior() });
+      } else {
+        el.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+      }
+    };
+
     const nav = [
-      { id: "goto-home", group: "JUMP", label: "Overview / Hero", hint: "#home", run: () => document.getElementById("home")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-work", group: "JUMP", label: "Selected Work & Live Previews", hint: "#work", run: () => document.getElementById("work")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-approach", group: "JUMP", label: "How I Work & Approach", hint: "#approach", run: () => document.getElementById("approach")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-stack", group: "JUMP", label: "Toolkit in Progress", hint: "#stack", run: () => document.getElementById("stack")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-repos", group: "JUMP", label: "GitHub Repository Shelf", hint: "#repositories", run: () => document.getElementById("repositories")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-contact", group: "JUMP", label: "Open Channel / Contact", hint: "#contact", run: () => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-notes", group: "JUMP", label: "Project notes and engineering decisions", hint: "#project-notes", run: () => document.getElementById("project-notes")?.scrollIntoView({ behavior: "smooth" }) }
+      { id: "goto-home", group: "JUMP", label: "Overview / Hero", hint: "#home", run: () => scrollToSection("home") },
+      { id: "goto-work", group: "JUMP", label: "Selected Work & Live Previews", hint: "#work", run: () => scrollToSection("work") },
+      { id: "goto-approach", group: "JUMP", label: "How I Work & Approach", hint: "#approach", run: () => scrollToSection("approach") },
+      { id: "goto-stack", group: "JUMP", label: "Toolkit in Progress", hint: "#stack", run: () => scrollToSection("stack") },
+      { id: "goto-repos", group: "JUMP", label: "GitHub Repository Shelf", hint: "#repositories", run: () => scrollToSection("repositories") },
+      { id: "goto-contact", group: "JUMP", label: "Open Channel / Contact", hint: "#contact", run: () => scrollToSection("contact") },
+      { id: "goto-notes", group: "JUMP", label: "Project notes and engineering decisions", hint: "#project-notes", run: () => scrollToSection("project-notes") }
     ];
 
     const projItems = (projects || []).map((project) => ({

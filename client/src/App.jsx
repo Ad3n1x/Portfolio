@@ -440,6 +440,21 @@ function LivePreviewCard({ project, index }) {
   );
 }
 
+function smoothScrollToId(id) {
+  if (typeof window === "undefined") return;
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const behavior = reduced ? "auto" : "smooth";
+  if (!id || id === "home") {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+  const target = document.getElementById(id);
+  if (!target) return;
+  const headerOffset = window.innerWidth <= 820 ? 78 : 92;
+  const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+  window.scrollTo({ top: Math.max(0, top), behavior });
+}
+
 export default function App() {
   const [repositories, setRepositories] = useState([]);
   const [repoState, setRepoState] = useState("loading");
@@ -453,8 +468,6 @@ export default function App() {
   const [showIntroLoader, setShowIntroLoader] = useState(true);
   const [commandOpen, setCommandOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [localTime, setLocalTime] = useState("WAT");
   const [copiedKey, setCopiedKey] = useState("");
   const [toastMessage, setToastMessage] = useState("");
 
@@ -465,7 +478,24 @@ export default function App() {
     { cmd: "help", out: TERMINAL_RESPONSES.help }
   ]);
   const shellInputRef = useRef(null);
+  const shellOutputRef = useRef(null);
   const liveSearchRef = useRef(null);
+  const headerRef = useRef(null);
+  const progressBarRef = useRef(null);
+  const heroTimeRef = useRef(null);
+  const contactTimeRef = useRef(null);
+  const footerTimeRef = useRef(null);
+  const activeSectionRef = useRef("");
+
+  const handleAnchorClick = useCallback((event, targetId) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    setMobileMenuOpen(false);
+    smoothScrollToId(targetId);
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      window.history.replaceState(null, "", targetId === "home" ? "#home" : `#${targetId}`);
+    }
+  }, []);
 
   // Fast boot sequence matching the earlier AD3N1X boot identity
   useEffect(() => {
@@ -474,9 +504,28 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Live West Africa Time (Osogbo, Nigeria — Africa/Lagos)
+  // Lock background scrolling cleanly while Command Palette is open
+  useEffect(() => {
+    const rootEl = document.documentElement;
+    if (commandOpen) {
+      rootEl.classList.add("modal-open");
+    } else {
+      rootEl.classList.remove("modal-open");
+    }
+    return () => rootEl.classList.remove("modal-open");
+  }, [commandOpen]);
+
+  // Keep interactive terminal output scrolled to latest command
+  useEffect(() => {
+    if (shellOpen && shellOutputRef.current) {
+      shellOutputRef.current.scrollTop = shellOutputRef.current.scrollHeight;
+    }
+  }, [shellHistory, shellOpen]);
+
+  // Live West Africa Time (Osogbo, Nigeria — Africa/Lagos) via direct DOM refs (zero React re-renders)
   useEffect(() => {
     const tick = () => {
+      let label = "WAT";
       try {
         const wat = new Intl.DateTimeFormat("en-GB", {
           timeZone: "Africa/Lagos",
@@ -485,38 +534,89 @@ export default function App() {
           second: "2-digit",
           hour12: false
         }).format(new Date());
-        setLocalTime(`${wat} WAT`);
+        label = `${wat} WAT`;
       } catch {
-        setLocalTime("WAT");
+        label = "WAT";
       }
+      if (heroTimeRef.current) heroTimeRef.current.textContent = label;
+      if (contactTimeRef.current) contactTimeRef.current.textContent = label;
+      if (footerTimeRef.current) footerTimeRef.current.textContent = label;
     };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  // Scroll progress bar, active nav section tracking & keyboard shortcuts (Cmd+K /)
+  // 60/120fps rAF scroll engine: GPU progress bar, crisp sticky header state, animation pause, active section tracking & shortcuts
   useEffect(() => {
-    const onScroll = () => {
-      const total = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(total > 0 ? Math.min(100, Math.max(0, (window.scrollY / total) * 100)) : 0);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const rootEl = document.documentElement;
+    const sectionIds = ["work", "approach", "stack", "repositories", "contact", "project-notes"];
+    let rafId = 0;
+    let scrollIdleTimer = 0;
 
-    const ids = ["work", "approach", "stack"];
-    const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean);
-    let observer;
-    if ("IntersectionObserver" in window && nodes.length) {
-      observer = new IntersectionObserver(
+    const updateScrollMetrics = () => {
+      rafId = 0;
+      const y = window.scrollY || window.pageYOffset || 0;
+      const total = rootEl.scrollHeight - window.innerHeight;
+      const progress = total > 0 ? Math.min(1, Math.max(0, y / total)) : 0;
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+      if (headerRef.current) {
+        headerRef.current.classList.toggle("is-scrolled", y > 12);
+      }
+
+      const readingLine = window.innerHeight * 0.32;
+      let current = "";
+      for (let i = 0; i < sectionIds.length; i++) {
+        const el = document.getElementById(sectionIds[i]);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= readingLine) {
+          current = sectionIds[i];
+        }
+      }
+      if (current !== activeSectionRef.current) {
+        activeSectionRef.current = current;
+        setActiveSection(current);
+      }
+    };
+
+    const onScroll = () => {
+      if (!rootEl.classList.contains("is-scrolling")) {
+        rootEl.classList.add("is-scrolling");
+      }
+      window.clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = window.setTimeout(() => {
+        rootEl.classList.remove("is-scrolling");
+      }, 140);
+
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollMetrics);
+      }
+    };
+
+    updateScrollMetrics();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    // Subtle once-only entrance polish as sections scroll into view (never hides SSR/reduced-motion content)
+    let revealObserver;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reducedMotion && "IntersectionObserver" in window) {
+      const revealNodes = document.querySelectorAll("[data-scroll-reveal]");
+      revealObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) setActiveSection(entry.target.id);
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-revealed");
+              revealObserver.unobserve(entry.target);
+            }
           });
         },
-        { rootMargin: "-30% 0px -55% 0px" }
+        { threshold: 0.08, rootMargin: "0px 0px -6% 0px" }
       );
-      nodes.forEach((el) => observer.observe(el));
+      revealNodes.forEach((node) => revealObserver.observe(node));
     }
 
     const onKeyDown = (event) => {
@@ -537,17 +637,22 @@ export default function App() {
         const target = liveSearchRef.current || document.getElementById("live-project-search");
         if (target) {
           event.preventDefault();
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
-          window.setTimeout(() => target.focus(), 200);
+          const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+          target.scrollIntoView({ behavior, block: "center" });
+          window.setTimeout(() => target.focus(), behavior === "smooth" ? 260 : 0);
         }
       }
     };
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(scrollIdleTimer);
+      rootEl.classList.remove("is-scrolling");
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       window.removeEventListener("keydown", onKeyDown);
-      observer?.disconnect();
+      revealObserver?.disconnect();
     };
   }, [commandOpen]);
 
@@ -694,7 +799,7 @@ export default function App() {
     (projectName) => {
       setLiveProjectQuery(projectName);
       setLiveProjectFilter("all");
-      document.getElementById("work")?.scrollIntoView({ behavior: "smooth" });
+      smoothScrollToId("work");
       showToast(`FOCUSED PROJECT // ${projectName.toUpperCase()}`);
     },
     [showToast]
@@ -847,9 +952,9 @@ export default function App() {
         </div>
       )}
 
-      <header className="header">
-        <div className="header-progress" aria-hidden="true" style={{ width: `${scrollProgress}%` }} />
-        <a className="brand" href="#home" aria-label="AD3N1X home">
+      <header ref={headerRef} className="header">
+        <div ref={progressBarRef} className="header-progress" aria-hidden="true" />
+        <a className="brand" href="#home" onClick={(event) => handleAnchorClick(event, "home")} aria-label="AD3N1X home">
           AD<span>3</span>N1X<span className="brand-cursor">_</span>
         </a>
         <nav
@@ -859,21 +964,21 @@ export default function App() {
         >
           <a
             className={activeSection === "work" ? "is-active" : ""}
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={(event) => handleAnchorClick(event, "work")}
             href="#work"
           >
             WORK <span>01</span>
           </a>
           <a
             className={activeSection === "approach" ? "is-active" : ""}
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={(event) => handleAnchorClick(event, "approach")}
             href="#approach"
           >
             APPROACH <span>02</span>
           </a>
           <a
             className={activeSection === "stack" ? "is-active" : ""}
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={(event) => handleAnchorClick(event, "stack")}
             href="#stack"
           >
             STACK <span>03</span>
@@ -903,8 +1008,8 @@ export default function App() {
             <kbd>⌘K</kbd>
           </button>
           <a
-            className="header-contact"
-            onClick={() => setMobileMenuOpen(false)}
+            className={`header-contact ${activeSection === "contact" ? "is-active" : ""}`}
+            onClick={(event) => handleAnchorClick(event, "contact")}
             href="#contact"
           >
             CONTACT <Arrow />
@@ -941,7 +1046,7 @@ export default function App() {
               explore how intelligent systems connect code with the physical world.
             </p>
             <div className="hero-actions">
-              <a className="btn btn-primary" href="#work">
+              <a className="btn btn-primary" href="#work" onClick={(event) => handleAnchorClick(event, "work")}>
                 EXPLORE MY WORK <span>↓</span>
               </a>
               <a className="btn btn-quiet" href={GITHUB} target="_blank" rel="noreferrer">
@@ -960,7 +1065,7 @@ export default function App() {
             </div>
             <div className="hero-meta">
               <span>BASED IN OSOGBO, NIGERIA</span>
-              <span>LOCAL {localTime}</span>
+              <span>LOCAL <span ref={heroTimeRef}>WAT</span></span>
               <span>LEARN / BUILD / REFINE</span>
               <span className="hero-branch">GIT: MAIN</span>
             </div>
@@ -1015,7 +1120,7 @@ export default function App() {
 
               {shellOpen && (
                 <div className="shell-console">
-                  <div className="shell-output" aria-live="polite">
+                  <div ref={shellOutputRef} className="shell-output" aria-live="polite">
                     {shellHistory.map((entry, idx) => (
                       <div className="shell-entry" key={`${entry.cmd}-${idx}`}>
                         <span className="shell-cmd-line">ad3n1x@portfolio:~$ {entry.cmd}</span>
@@ -1064,7 +1169,7 @@ export default function App() {
           </div>
         </div>
 
-        <section id="work" className="section page-width">
+        <section id="work" className="section page-width" data-scroll-reveal>
           <div className="section-head">
             <div>
               <p className="eyebrow">01 / SELECTED WORK</p>
@@ -1171,7 +1276,7 @@ export default function App() {
           )}
         </section>
 
-        <section id="approach" className="approach-section">
+        <section id="approach" className="approach-section" data-scroll-reveal>
           <div className="page-width approach-layout">
             <div className="approach-heading">
               <p className="eyebrow">02 / HOW I WORK</p>
@@ -1252,7 +1357,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="stack" className="section page-width stack-section">
+        <section id="stack" className="section page-width stack-section" data-scroll-reveal>
           <div className="section-head">
             <div>
               <p className="eyebrow">03 / TOOLKIT IN PROGRESS</p>
@@ -1310,7 +1415,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="repositories" className="github-section">
+        <section id="repositories" className="github-section" data-scroll-reveal>
           <div className="page-width github-layout">
             <div>
               <p className="eyebrow">04 / THE REPOSITORY SHELF</p>
@@ -1375,37 +1480,39 @@ export default function App() {
                       onChange={(event) => setRepoQuery(event.target.value)}
                     />
                   </div>
-                  <div className="repo-list">
-                    {filteredRepositories.length ? (
-                      filteredRepositories.map((repo) => (
-                        <a
-                          className="repo-row"
-                          key={repo.id}
-                          href={repo.html_url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <span className="repo-glyph" aria-hidden="true">⌘</span>
-                          <span className="repo-name">
-                            <strong>{repo.name}</strong>
-                            <small>{repo.description || "Independent project / experiment"}</small>
-                          </span>
-                          <span className="repo-language-list" aria-label="Languages used">
-                            {repo.language && (
-                              <span className="repo-language" key={repo.language}>
-                                {repo.language}
-                              </span>
-                            )}
-                            {repo.updated_at && (
-                              <span className="repo-age">{formatRelativeDate(repo.updated_at)}</span>
-                            )}
-                          </span>
-                          <Arrow />
-                        </a>
-                      ))
-                    ) : (
-                      <p className="repo-no-results">No repositories match that search. Try another keyword.</p>
-                    )}
+                  <div className={`repo-list-wrap ${filteredRepositories.length > 4 ? "has-scroll" : ""}`}>
+                    <div className="repo-list">
+                      {filteredRepositories.length ? (
+                        filteredRepositories.map((repo) => (
+                          <a
+                            className="repo-row"
+                            key={repo.id}
+                            href={repo.html_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <span className="repo-glyph" aria-hidden="true">⌘</span>
+                            <span className="repo-name">
+                              <strong>{repo.name}</strong>
+                              <small>{repo.description || "Independent project / experiment"}</small>
+                            </span>
+                            <span className="repo-language-list" aria-label="Languages used">
+                              {repo.language && (
+                                <span className="repo-language" key={repo.language}>
+                                  {repo.language}
+                                </span>
+                              )}
+                              {repo.updated_at && (
+                                <span className="repo-age">{formatRelativeDate(repo.updated_at)}</span>
+                              )}
+                            </span>
+                            <Arrow />
+                          </a>
+                        ))
+                      ) : (
+                        <p className="repo-no-results">No repositories match that search. Try another keyword.</p>
+                      )}
+                    </div>
                   </div>
                 </>
               ) : (
@@ -1441,7 +1548,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="contact" className="contact-section">
+        <section id="contact" className="contact-section" data-scroll-reveal>
           <div className="page-width contact-layout">
             <div>
               <p className="eyebrow">05 / OPEN CHANNEL</p>
@@ -1455,7 +1562,7 @@ export default function App() {
                 contribute while learning.
               </p>
               <div className="contact-terminal-note">
-                <span className="status-dot" /> CHANNEL OPEN · OSOGBO, NG · {localTime}
+                <span className="status-dot" /> CHANNEL OPEN · OSOGBO, NG · <span ref={contactTimeRef}>WAT</span>
               </div>
             </div>
 
@@ -1578,7 +1685,7 @@ export default function App() {
 
       <footer className="site-footer" aria-label="Portfolio footer and project notes">
         <div className="page-width">
-          <section id="project-notes" className="footer-notes" aria-labelledby="project-notes-heading">
+          <section id="project-notes" className="footer-notes" aria-labelledby="project-notes-heading" data-scroll-reveal>
             <div className="footer-topline">
               <span className="footer-topline-left">
                 <span className="pulse" aria-hidden="true" /> FOOTER // PROJECT_NOTES_INDEX
@@ -1668,7 +1775,7 @@ export default function App() {
 
           <div className="footer-grid">
             <div className="footer-brand-col">
-              <a className="brand" href="#home">
+              <a className="brand" href="#home" onClick={(event) => handleAnchorClick(event, "home")}>
                 AD<span>3</span>N1X<span className="brand-cursor">_</span>
               </a>
               <p className="footer-tagline">Built with curiosity. Refined through practice.</p>
@@ -1686,12 +1793,12 @@ export default function App() {
             <nav className="footer-nav-col" aria-label="Footer navigation">
               <span className="footer-col-label">// navigate</span>
               <ul>
-                <li><a href="#work"><span>01</span> Selected Work</a></li>
-                <li><a href="#approach"><span>02</span> How I Work</a></li>
-                <li><a href="#stack"><span>03</span> Toolkit in Progress</a></li>
-                <li><a href="#repositories"><span>04</span> Repository Shelf</a></li>
-                <li><a href="#contact"><span>05</span> Open Channel</a></li>
-                <li><a href="#project-notes"><span>06</span> Project Notes</a></li>
+                <li><a href="#work" onClick={(event) => handleAnchorClick(event, "work")}><span>01</span> Selected Work</a></li>
+                <li><a href="#approach" onClick={(event) => handleAnchorClick(event, "approach")}><span>02</span> How I Work</a></li>
+                <li><a href="#stack" onClick={(event) => handleAnchorClick(event, "stack")}><span>03</span> Toolkit in Progress</a></li>
+                <li><a href="#repositories" onClick={(event) => handleAnchorClick(event, "repositories")}><span>04</span> Repository Shelf</a></li>
+                <li><a href="#contact" onClick={(event) => handleAnchorClick(event, "contact")}><span>05</span> Open Channel</a></li>
+                <li><a href="#project-notes" onClick={(event) => handleAnchorClick(event, "project-notes")}><span>06</span> Project Notes</a></li>
               </ul>
             </nav>
 
@@ -1726,9 +1833,9 @@ export default function App() {
           <div className="footer-bottom">
             <span className="footer-copy">© AD3N1X · 2026 · ADENIRAN VICTOR ADEBOWALE</span>
             <span className="footer-status">
-              <i /> OSOGBO, NG · {localTime} · REACT + VITE
+              <i /> OSOGBO, NG · <span ref={footerTimeRef}>WAT</span> · REACT + VITE
             </span>
-            <a className="footer-top-link" href="#home">
+            <a className="footer-top-link" href="#home" onClick={(event) => handleAnchorClick(event, "home")}>
               BACK TO TOP ↑
             </a>
           </div>

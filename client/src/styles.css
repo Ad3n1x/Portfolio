@@ -34,9 +34,48 @@ html {
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
-  scroll-behavior: smooth;
-  scroll-padding-top: 90px;
+  scroll-padding-top: 92px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #364232 #0b0d0c;
   background: var(--bg);
+}
+
+html.modal-open,
+html.modal-open body {
+  overflow: hidden;
+}
+
+html::-webkit-scrollbar,
+.repo-list::-webkit-scrollbar,
+.shell-output::-webkit-scrollbar,
+.cmdk-list::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar-track,
+.repo-list::-webkit-scrollbar-track,
+.shell-output::-webkit-scrollbar-track,
+.cmdk-list::-webkit-scrollbar-track {
+  background: #0b0d0c;
+}
+
+html::-webkit-scrollbar-thumb,
+.repo-list::-webkit-scrollbar-thumb,
+.shell-output::-webkit-scrollbar-thumb,
+.cmdk-list::-webkit-scrollbar-thumb {
+  background: #2d382a;
+  border-radius: 999px;
+  border: 2px solid #0b0d0c;
+  transition: background 0.18s ease;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+.repo-list::-webkit-scrollbar-thumb:hover,
+.shell-output::-webkit-scrollbar-thumb:hover,
+.cmdk-list::-webkit-scrollbar-thumb:hover {
+  background: var(--acid);
 }
 
 body {
@@ -46,6 +85,33 @@ body {
   overflow-x: clip;
   background: var(--bg);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keep buttery-smooth scroll frames by pausing ambient animations while scrolling */
+.is-scrolling .ticker > div,
+.is-scrolling .pulse,
+.is-scrolling .identity-symbol::before,
+.is-scrolling .brand-cursor,
+.is-scrolling .identity-symbol i,
+.is-scrolling .hero h1 .acid::after {
+  animation-play-state: paused !important;
+}
+
+/* Clean once-only section entrance polish (content stays fully visible in SSR & reduced motion) */
+[data-scroll-reveal].is-revealed {
+  animation: clean-scroll-reveal 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes clean-scroll-reveal {
+  from {
+    opacity: 0.64;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 ::selection {
@@ -154,22 +220,34 @@ input:focus-visible {
   justify-content: space-between;
   gap: 16px;
   border-bottom: 1px solid var(--line-soft);
-  background: rgba(11, 13, 12, 0.88);
+  background: rgba(11, 13, 12, 0.84);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  transform: translateZ(0);
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
   min-width: 0;
+}
+
+.header.is-scrolled {
+  background: rgba(11, 13, 12, 0.94);
+  border-bottom-color: rgba(213, 255, 69, 0.2);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34);
 }
 
 .header-progress {
   position: absolute;
   left: 0;
+  right: 0;
   bottom: -1px;
   height: 2px;
+  width: 100%;
   background: linear-gradient(90deg, var(--acid), #e6ff85);
-  box-shadow: 0 0 12px rgba(213, 255, 69, 0.6);
+  box-shadow: 0 0 12px rgba(213, 255, 69, 0.55);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
   pointer-events: none;
-  transition: width 0.08s linear;
 }
 
 .brand {
@@ -297,6 +375,7 @@ input:focus-visible {
 
 .header-cmd:hover,
 .header-contact:hover,
+.header-contact.is-active,
 .menu-toggle:hover {
   border-color: var(--acid);
   color: var(--acid);
@@ -703,6 +782,9 @@ button:hover .arrow {
   gap: 8px;
   max-height: 154px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #354131 #090c0a;
 }
 
 .shell-entry {
@@ -814,7 +896,6 @@ button:hover .arrow {
 
 .section {
   padding: clamp(82px, 9.5vw, 118px) 0;
-  scroll-margin-top: 92px;
   min-width: 0;
 }
 
@@ -1982,7 +2063,6 @@ button:hover .arrow {
     radial-gradient(ellipse 55% 45% at 18% 25%, rgba(213, 255, 69, 0.06), transparent 58%),
     linear-gradient(110deg, rgba(16, 21, 17, 0.94), rgba(11, 13, 12, 0.98));
   padding: clamp(82px, 9.5vw, 112px) 0;
-  scroll-margin-top: 92px;
 }
 
 .github-layout {
@@ -2171,10 +2251,28 @@ button:hover .arrow {
   box-shadow: 0 0 0 2px rgba(213, 255, 69, 0.16);
 }
 
+.repo-list-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.repo-list-wrap.has-scroll::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 6px;
+  bottom: 0;
+  height: 24px;
+  background: linear-gradient(180deg, transparent, rgba(14, 18, 15, 0.92));
+  pointer-events: none;
+}
+
 .repo-list {
   max-height: 410px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #354131 #0e120f;
 }
 
 .repo-row {
@@ -2310,7 +2408,6 @@ button:hover .arrow {
 
 .contact-section {
   padding: clamp(82px, 9.5vw, 118px) 0;
-  scroll-margin-top: 92px;
 }
 
 .contact-layout {
@@ -2518,7 +2615,6 @@ button:hover .arrow {
 }
 
 .footer-notes {
-  scroll-margin-top: 96px;
   min-width: 0;
 }
 
@@ -3138,6 +3234,9 @@ button:hover .arrow {
 .cmdk-list {
   max-height: 340px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #354131 #0e120f;
   padding: 8px;
   display: grid;
   gap: 4px;
@@ -3351,6 +3450,9 @@ button:hover .arrow {
 }
 
 @media (max-width: 820px) {
+  html {
+    scroll-padding-top: 80px;
+  }
   .page-width {
     width: calc(100% - 36px);
   }
@@ -3705,6 +3807,10 @@ button:hover .arrow {
   }
   .boot-loader {
     display: none !important;
+  }
+  [data-scroll-reveal].is-revealed {
+    opacity: 1 !important;
+    transform: none !important;
   }
   *, *::before, *::after {
     animation: none !important;
