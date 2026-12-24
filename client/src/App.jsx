@@ -440,7 +440,7 @@ function LivePreviewCard({ project, index }) {
   );
 }
 
-function smoothScrollToId(id) {
+function smoothScrollToId(id, headerEl) {
   if (typeof window === "undefined") return;
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const behavior = reduced ? "auto" : "smooth";
@@ -450,8 +450,8 @@ function smoothScrollToId(id) {
   }
   const target = document.getElementById(id);
   if (!target) return;
-  const headerOffset = window.innerWidth <= 820 ? 78 : 92;
-  const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+  const headerHeight = headerEl?.offsetHeight || (window.innerWidth <= 820 ? 68 : 80);
+  const top = target.getBoundingClientRect().top + window.scrollY - (headerHeight + 12);
   window.scrollTo({ top: Math.max(0, top), behavior });
 }
 
@@ -491,11 +491,35 @@ export default function App() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     setMobileMenuOpen(false);
-    smoothScrollToId(targetId);
+    smoothScrollToId(targetId, headerRef.current);
     if (typeof window !== "undefined" && window.history?.replaceState) {
       window.history.replaceState(null, "", targetId === "home" ? "#home" : `#${targetId}`);
     }
   }, []);
+
+  // Close fixed mobile menu cleanly on Escape, outside click, or resizing to desktop
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onPointerDown = (event) => {
+      if (headerRef.current && !headerRef.current.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const onEsc = (event) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 820) setMobileMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onEsc);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onEsc);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [mobileMenuOpen]);
 
   // Fast boot sequence matching the earlier AD3N1X boot identity
   useEffect(() => {
@@ -547,7 +571,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // 60/120fps rAF scroll engine: GPU progress bar, crisp sticky header state, animation pause, active section tracking & shortcuts
+  // 60/120fps rAF scroll engine: GPU progress bar, crisp fixed header state, animation pause, active section tracking & shortcuts
   useEffect(() => {
     const rootEl = document.documentElement;
     const sectionIds = ["work", "approach", "stack", "repositories", "contact", "project-notes"];
@@ -799,7 +823,7 @@ export default function App() {
     (projectName) => {
       setLiveProjectQuery(projectName);
       setLiveProjectFilter("all");
-      smoothScrollToId("work");
+      smoothScrollToId("work", headerRef.current);
       showToast(`FOCUSED PROJECT // ${projectName.toUpperCase()}`);
     },
     [showToast]
