@@ -2,6 +2,51 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DevCommandPalette from "./components/DevCommandPalette.jsx";
 
 const GITHUB = "https://github.com/Ad3n1x";
+const BASE_PATH = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const projectNoteUrl = (path) => `${BASE_PATH}${path}`;
+
+const projectNotes = [
+  {
+    index: "01",
+    slug: "quickcart",
+    name: "QuickCart",
+    summary: "commerce workflows for small businesses",
+    stack: ["REACT", "NODE.JS", "MONGODB"],
+    path: "/projects/quickcart/"
+  },
+  {
+    index: "02",
+    slug: "adverse",
+    name: "ADVERSE",
+    summary: "public-source search and research",
+    stack: ["TYPESCRIPT", "VITE", "NODE.JS"],
+    path: "/projects/adverse/"
+  },
+  {
+    index: "03",
+    slug: "unitrack",
+    name: "UNI-TRACK",
+    summary: "productivity and activity tracking",
+    stack: ["REACT", "JAVASCRIPT", "VITE"],
+    path: "/projects/unitrack/"
+  },
+  {
+    index: "04",
+    slug: "cuewise",
+    name: "Cuewise",
+    summary: "conversation reflection and reply coaching",
+    stack: ["JAVASCRIPT", "OCR", "AI"],
+    path: "/projects/cuewise/"
+  },
+  {
+    index: "05",
+    slug: "quiz-app",
+    name: "Quiz App",
+    summary: "interactive STEM learning",
+    stack: ["HTML", "CSS", "JAVASCRIPT"],
+    path: "/projects/quiz-app/"
+  }
+];
 
 const featuredOverrides = [
   {
@@ -276,7 +321,7 @@ function ProjectCard({ project, onCopyClone }) {
         )}
         <div className="project-links">
           {project.projectPage && (
-            <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>
+            <a href={projectNoteUrl(project.projectPage)}>
               READ CASE STUDY <Arrow />
             </a>
           )}
@@ -382,7 +427,7 @@ function LivePreviewCard({ project, index }) {
           <span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span>
           <span className="live-preview-links">
             {project.projectPage && (
-              <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>CASE STUDY ↗</a>
+              <a href={projectNoteUrl(project.projectPage)}>CASE STUDY ↗</a>
             )}
             <a href={project.repo} target="_blank" rel="noreferrer">SOURCE ↗</a>
             <button className="preview-refresh" type="button" onClick={refreshPreview}>
@@ -404,6 +449,7 @@ export default function App() {
   const [repoQuery, setRepoQuery] = useState("");
   const [liveProjectQuery, setLiveProjectQuery] = useState("");
   const [liveProjectFilter, setLiveProjectFilter] = useState("all");
+  const [noteQuery, setNoteQuery] = useState("");
   const [showIntroLoader, setShowIntroLoader] = useState(true);
   const [commandOpen, setCommandOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
@@ -711,6 +757,14 @@ export default function App() {
         .map((project) => [project.live.replace(/\/$/, ""), project])
     ).values()
   ];
+
+  const filteredProjectNotes = useMemo(() => {
+    const q = noteQuery.trim().toLowerCase();
+    if (!q) return projectNotes;
+    return projectNotes.filter((note) =>
+      `${note.name} ${note.summary} ${note.slug} ${note.stack.join(" ")}`.toLowerCase().includes(q)
+    );
+  }, [noteQuery]);
 
   const filteredLiveProjects = liveProjects.filter((project) => {
     const query = liveProjectQuery.trim().toLowerCase();
@@ -1522,19 +1576,171 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="footer page-width">
-        <a className="brand" href="#home">
-          AD<span>3</span>N1X<span className="brand-cursor">_</span>
-        </a>
-        <p>Built with curiosity. Refined through practice.</p>
-        <a href="#home">BACK TO TOP ↑</a>
-        <span>© AD3N1X · 2026 · REACT + VITE</span>
+      <footer className="site-footer" aria-label="Portfolio footer and project notes">
+        <div className="page-width">
+          <section id="project-notes" className="footer-notes" aria-labelledby="project-notes-heading">
+            <div className="footer-topline">
+              <span className="footer-topline-left">
+                <span className="pulse" aria-hidden="true" /> FOOTER // PROJECT_NOTES_INDEX
+              </span>
+              <span className="footer-topline-right">STATIC CASE STUDIES · PRERENDERED HTML</span>
+            </div>
+
+            <div className="footer-notes-head">
+              <div>
+                <p className="eyebrow">05 / CASE STUDY ARCHIVE</p>
+                <h2 id="project-notes-heading">
+                  Project notes and engineering <span>decisions</span>
+                </h2>
+              </div>
+              <div className="footer-notes-intro">
+                <p>
+                  Explore individual pages describing the problems, workflows, engineering focus and limitations of
+                  selected projects.
+                </p>
+                <span className="footer-notes-badge">
+                  <i /> {projectNotes.length} NOTES INDEXED
+                </span>
+              </div>
+            </div>
+
+            <div className="footer-notes-panel">
+              <div className="footer-notes-bar">
+                <div className="footer-notes-bar-title">
+                  <span className="footer-notes-prompt" aria-hidden="true">&gt;_</span>
+                  <span>docs/project-notes/</span>
+                  <code>INDEX</code>
+                </div>
+                <div className="footer-notes-bar-tools">
+                  <label htmlFor="footer-notes-search" className="sr-only">
+                    Filter project notes
+                  </label>
+                  <input
+                    id="footer-notes-search"
+                    type="search"
+                    className="footer-notes-search"
+                    value={noteQuery}
+                    onChange={(event) => setNoteQuery(event.target.value)}
+                    placeholder="filter notes…"
+                    aria-label="Filter project notes"
+                  />
+                  <span className="footer-notes-count" aria-live="polite">
+                    {String(filteredProjectNotes.length).padStart(2, "0")} /{" "}
+                    {String(projectNotes.length).padStart(2, "0")}
+                  </span>
+                </div>
+              </div>
+
+              <ul className="footer-notes-list" aria-label="Project case studies">
+                {filteredProjectNotes.length ? (
+                  filteredProjectNotes.map((note) => (
+                    <li key={note.slug}>
+                      <a className="footer-note-row" href={projectNoteUrl(note.path)}>
+                        <span className="footer-note-num">{note.index}</span>
+                        <span className="footer-note-main">
+                          <span className="footer-note-text">
+                            <strong>{note.name}</strong>
+                            <span className="footer-note-dash"> — </span>
+                            <span className="footer-note-summary">{note.summary}</span>
+                          </span>
+                          <code className="footer-note-path">{note.path}</code>
+                        </span>
+                        <span className="footer-note-stack" aria-hidden="true">
+                          {note.stack.join(" · ")}
+                        </span>
+                        <span className="footer-note-cta">
+                          READ NOTE <Arrow />
+                        </span>
+                      </a>
+                    </li>
+                  ))
+                ) : (
+                  <li className="footer-notes-empty" role="status">
+                    <span>No project notes match &ldquo;{noteQuery}&rdquo;.</span>
+                    <button type="button" onClick={() => setNoteQuery("")}>
+                      RESET FILTER ↺
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          </section>
+
+          <div className="footer-grid">
+            <div className="footer-brand-col">
+              <a className="brand" href="#home">
+                AD<span>3</span>N1X<span className="brand-cursor">_</span>
+              </a>
+              <p className="footer-tagline">Built with curiosity. Refined through practice.</p>
+              <p className="footer-owner">Adeniran Victor Adebowale · Osogbo, Nigeria</p>
+              <div className="footer-socials">
+                <a href={GITHUB} target="_blank" rel="noreferrer">GITHUB <Arrow /></a>
+                <a href="https://www.linkedin.com/in/adeniran-victor-ba28a7432/" target="_blank" rel="noreferrer">
+                  LINKEDIN <Arrow />
+                </a>
+                <a href="https://dev.to/ade_nix_271" target="_blank" rel="noreferrer">DEV.TO <Arrow /></a>
+                <a href="mailto:adenix271@gmail.com">EMAIL <Arrow /></a>
+              </div>
+            </div>
+
+            <nav className="footer-nav-col" aria-label="Footer navigation">
+              <span className="footer-col-label">// navigate</span>
+              <ul>
+                <li><a href="#work"><span>01</span> Selected Work</a></li>
+                <li><a href="#approach"><span>02</span> How I Work</a></li>
+                <li><a href="#stack"><span>03</span> Toolkit in Progress</a></li>
+                <li><a href="#repositories"><span>04</span> Repository Shelf</a></li>
+                <li><a href="#contact"><span>05</span> Open Channel</a></li>
+                <li><a href="#project-notes"><span>06</span> Project Notes</a></li>
+              </ul>
+            </nav>
+
+            <div className="footer-actions-col">
+              <span className="footer-col-label">// quick_actions</span>
+              <a className="footer-email-link" href="mailto:adenix271@gmail.com">
+                adenix271@gmail.com <Arrow />
+              </a>
+              <div className="footer-action-buttons">
+                <button
+                  type="button"
+                  className={`footer-action-btn ${copiedKey === "primary-email" ? "is-copied" : ""}`}
+                  onClick={copyPrimaryEmail}
+                >
+                  {copiedKey === "primary-email" ? "EMAIL COPIED ✓" : "COPY EMAIL"}{" "}
+                  <span>{copiedKey === "primary-email" ? "✓" : "⧉"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="footer-action-btn"
+                  onClick={() => setCommandOpen(true)}
+                >
+                  &gt;_ CMD PALETTE <kbd>⌘K</kbd>
+                </button>
+                <a className="footer-action-btn" href={GITHUB} target="_blank" rel="noreferrer">
+                  GITHUB / @Ad3n1x <Arrow />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="footer-bottom">
+            <span className="footer-copy">© AD3N1X · 2026 · ADENIRAN VICTOR ADEBOWALE</span>
+            <span className="footer-status">
+              <i /> OSOGBO, NG · {localTime} · REACT + VITE
+            </span>
+            <a className="footer-top-link" href="#home">
+              BACK TO TOP ↑
+            </a>
+          </div>
+        </div>
       </footer>
 
       <DevCommandPalette
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
         projects={liveProjects}
+        projectNotes={projectNotes}
+        basePath={BASE_PATH}
         onFocusProject={handleFocusProject}
         onCopyEmail={copyPrimaryEmail}
         onCopyAllContact={allContactAction}

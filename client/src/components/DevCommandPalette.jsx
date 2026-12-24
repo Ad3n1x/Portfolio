@@ -4,6 +4,8 @@ export default function DevCommandPalette({
   open,
   onClose,
   projects,
+  projectNotes,
+  basePath,
   onFocusProject,
   onCopyEmail,
   onCopyAllContact,
@@ -20,7 +22,8 @@ export default function DevCommandPalette({
       { id: "goto-approach", group: "JUMP", label: "How I Work & Approach", hint: "#approach", run: () => document.getElementById("approach")?.scrollIntoView({ behavior: "smooth" }) },
       { id: "goto-stack", group: "JUMP", label: "Toolkit in Progress", hint: "#stack", run: () => document.getElementById("stack")?.scrollIntoView({ behavior: "smooth" }) },
       { id: "goto-repos", group: "JUMP", label: "GitHub Repository Shelf", hint: "#repositories", run: () => document.getElementById("repositories")?.scrollIntoView({ behavior: "smooth" }) },
-      { id: "goto-contact", group: "JUMP", label: "Open Channel / Contact", hint: "#contact", run: () => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" }) }
+      { id: "goto-contact", group: "JUMP", label: "Open Channel / Contact", hint: "#contact", run: () => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" }) },
+      { id: "goto-notes", group: "JUMP", label: "Project notes and engineering decisions", hint: "#project-notes", run: () => document.getElementById("project-notes")?.scrollIntoView({ behavior: "smooth" }) }
     ];
 
     const projItems = (projects || []).map((project) => ({
@@ -29,6 +32,17 @@ export default function DevCommandPalette({
       label: `Inspect ${project.name}`,
       hint: project.live ? "LIVE" : "REPO",
       run: () => onFocusProject?.(project.name)
+    }));
+
+    const notesItems = (projectNotes || []).map((note) => ({
+      id: `note-${note.slug}`,
+      group: "NOTE",
+      label: `${note.name} — ${note.summary}`,
+      hint: note.path,
+      run: () => {
+        const target = `${basePath || ""}${note.path}`;
+        window.location.assign(target);
+      }
     }));
 
     const actions = [
@@ -40,8 +54,8 @@ export default function DevCommandPalette({
       { id: "act-devto", group: "LINK", label: "Read 'Beyond Tutorials' on DEV Community", hint: "↗", run: () => window.open("https://dev.to/ade_nix_271/beyond-tutorials-my-journey-into-building-real-software-products-2cid", "_blank", "noreferrer") }
     ];
 
-    return [...nav, ...projItems, ...actions];
-  }, [projects, onFocusProject, onCopyEmail, onCopyAllContact, onDownloadVCard]);
+    return [...nav, ...projItems, ...notesItems, ...actions];
+  }, [projects, projectNotes, basePath, onFocusProject, onCopyEmail, onCopyAllContact, onDownloadVCard]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
