@@ -1,6 +1,7 @@
 /* Project notes — shared AD3N1X portfolio design system */
 :root {
   color-scheme: dark;
+  --header-height: 82px;
   --bg: #0b0d0c;
   --panel: #111512;
   --panel-raised: #141a12;
@@ -16,7 +17,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 html {
-  scroll-padding-top: 92px;
+  scroll-padding-top: calc(var(--header-height) + 12px);
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: #364232 #0b0d0c;
@@ -41,6 +42,7 @@ body {
   margin: 0;
   min-width: 320px;
   overflow-x: clip;
+  padding-top: var(--header-height);
   background:
     radial-gradient(ellipse at 78% 12%, rgba(213,255,69,.055), transparent 32%),
     linear-gradient(rgba(213,255,69,.025) 1px, transparent 1px),
@@ -68,15 +70,20 @@ a:focus-visible {
   margin-inline: auto;
 }
 .top {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 20;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 40;
   border-bottom: 1px solid var(--line);
-  background: rgba(11,13,12,.88);
+  background: rgba(11,13,12,.92);
   backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 28px rgba(0,0,0,.22);
 }
 .top .wrap {
-  min-height: 82px;
+  min-height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -257,9 +264,9 @@ main > p a:hover, .panel a:hover { color: #fff; }
 .footer a { color: var(--acid); }
 .footer a:hover { color: #fff; }
 @media (max-width: 650px) {
-  html { scroll-padding-top: 80px; }
+  :root { --header-height: 68px; }
   .wrap { width: calc(100% - 36px); }
-  .top .wrap { min-height: 68px; }
+  .top .wrap { min-height: var(--header-height); }
   .brand { font-size: 21px; }
   .crumb { font-size: 8px; text-align: right; }
   .hero { padding: 70px 0 52px; }
