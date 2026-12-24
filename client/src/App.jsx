@@ -1,19 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import AtmosphereField from "./components/AtmosphereField.jsx";
-import MechatronicsCore from "./components/MechatronicsCore.jsx";
-import ProjectBlueprint from "./components/ProjectBlueprint.jsx";
-import MechatronicsBridge from "./components/MechatronicsBridge.jsx";
-import CommandPalette from "./components/CommandPalette.jsx";
-import { useSoundFX } from "./hooks/useSoundFX.js";
-import { useSpotlightTilt } from "./hooks/useSpotlightTilt.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DevCommandPalette from "./components/DevCommandPalette.jsx";
 
 const GITHUB = "https://github.com/Ad3n1x";
-
-const SPECTRA = [
-  { id: "cyan", label: "ION CYAN" },
-  { id: "violet", label: "SOLAR VIOLET" },
-  { id: "emerald", label: "MECH EMERALD" }
-];
 
 const featuredOverrides = [
   {
@@ -34,8 +22,9 @@ const featuredOverrides = [
     stack: ["React", "TypeScript", "Vite", "Node.js"],
     live: "https://adverse-web.onrender.com",
     repo: "https://github.com/Ad3n1x/ADVERSE",
-    code: "00",
-    domain: "adverse-web.onrender.com"
+    repoSlug: "Ad3n1x/ADVERSE",
+    domain: "adverse-web.onrender.com",
+    code: "00"
   },
   {
     name: "QuickCart",
@@ -55,8 +44,9 @@ const featuredOverrides = [
     stack: ["React", "Node.js", "Express", "MongoDB"],
     live: "https://quick-cart-ad3n1x.vercel.app/",
     repo: "https://github.com/Ad3n1x/QuickCart",
-    code: "02",
-    domain: "quick-cart-ad3n1x.vercel.app"
+    repoSlug: "Ad3n1x/QuickCart",
+    domain: "quick-cart-ad3n1x.vercel.app",
+    code: "02"
   },
   {
     name: "UNI-TRACK",
@@ -76,8 +66,9 @@ const featuredOverrides = [
     stack: ["React", "JavaScript", "Vite"],
     live: "https://unitrack-app.vercel.app/",
     repo: "https://github.com/Ad3n1x/UNI-TRACK",
-    code: "01",
-    domain: "unitrack-app.vercel.app"
+    repoSlug: "Ad3n1x/UNI-TRACK",
+    domain: "unitrack-app.vercel.app",
+    code: "01"
   },
   {
     name: "Quiz App",
@@ -96,8 +87,9 @@ const featuredOverrides = [
     stack: ["HTML", "CSS", "JavaScript"],
     live: "https://quiz-app-henna-omega.vercel.app",
     repo: "https://github.com/Ad3n1x/Quiz-App",
-    code: "03",
-    domain: "quiz-app-henna-omega.vercel.app"
+    repoSlug: "Ad3n1x/Quiz-App",
+    domain: "quiz-app-henna-omega.vercel.app",
+    code: "03"
   },
   {
     name: "Cuewise",
@@ -116,8 +108,9 @@ const featuredOverrides = [
     stack: ["JavaScript", "Tesseract.js", "Gemini", "Groq", "Vercel"],
     live: "https://ai-conv-help.vercel.app/",
     repo: "https://github.com/Ad3n1x/AI-CONV-HELP",
-    code: "04",
-    domain: "ai-conv-help.vercel.app"
+    repoSlug: "Ad3n1x/AI-CONV-HELP",
+    domain: "ai-conv-help.vercel.app",
+    code: "04"
   }
 ];
 
@@ -126,20 +119,23 @@ const capabilities = [
     n: "01",
     title: "Interface development",
     body: "Semantic HTML, responsive CSS, accessible patterns, and purposeful interactions.",
-    status: "ACTIVE CORE",
+    tags: ["HTML5", "CSS3", "A11Y"],
+    status: "IN USE",
     level: 4
   },
   {
     n: "02",
     title: "JavaScript foundations",
     body: "DOM interaction, application logic, events, arrays, functions, and debugging.",
-    status: "ACTIVE CORE",
+    tags: ["ES6+", "DOM", "DEBUGGING"],
+    status: "IN USE",
     level: 4
   },
   {
     n: "03",
     title: "React in practice",
     body: "Components, props, state, and building interfaces with Vite.",
+    tags: ["REACT", "VITE", "JSX"],
     status: "SHIPPING",
     level: 3
   },
@@ -147,6 +143,7 @@ const capabilities = [
     n: "04",
     title: "Full-stack exploration",
     body: "Learning Node.js, Express, APIs, MongoDB, and how frontend and backend fit together.",
+    tags: ["NODE.JS", "EXPRESS", "MONGODB"],
     status: "EXPLORING",
     level: 3
   },
@@ -154,6 +151,7 @@ const capabilities = [
     n: "05",
     title: "Python",
     body: "Current learning focus — building programming skills and problem-solving through practice.",
+    tags: ["PYTHON", "PRACTICE"],
     status: "LEARNING NOW",
     level: 2
   },
@@ -161,7 +159,8 @@ const capabilities = [
     n: "06",
     title: "TypeScript",
     body: "Planned next step — adding static typing to JavaScript projects.",
-    status: "QUEUED NEXT",
+    tags: ["TYPESCRIPT", "TYPES"],
+    status: "NEXT STEP",
     level: 1
   }
 ];
@@ -169,15 +168,18 @@ const capabilities = [
 const ALL_CONTACT_INFO =
   "AD3N1X — CONTACT INFORMATION\nName: Adeniran Victor Adebowale\nPrimary email: adenix271@gmail.com\nAlternate email: adeniranabe@outlook.com\nPhone: 0703 923 7610 / 0901 695 3597\nWhatsApp: 0703 923 7610 (https://wa.me/2347039237610)\nGitHub: https://github.com/Ad3n1x\nLinkedIn: https://www.linkedin.com/in/adeniran-victor-ba28a7432/\nLocation: Osogbo, Nigeria";
 
-const LANGUAGE_COLORS = {
-  JavaScript: "#f7df1e",
-  TypeScript: "#38bdf8",
-  Python: "#5effba",
-  HTML: "#ff7a59",
-  CSS: "#a78bfa",
-  Shell: "#94a3b8",
-  default: "#38f2ff"
+const TERMINAL_RESPONSES = {
+  whoami: "Adeniran Victor Adebowale (AD3N1X) — Software Developer in Osogbo, Nigeria. Aspiring Mechatronics Engineering student.",
+  stack: "React · JavaScript · Node.js · Express · MongoDB · Python (active focus) · TypeScript (planned next)",
+  projects: "ADVERSE · QuickCart · UNI-TRACK · Quiz App · Cuewise (scroll down to #work or press Cmd/Ctrl+K)",
+  status: "Diploma in Computer Software Engineering at SQI College of ICT (expected Nov 2026). Learning Python.",
+  contact: "adenix271@gmail.com · github.com/Ad3n1x · linkedin.com/in/adeniran-victor-ba28a7432",
+  help: "Available commands: whoami, stack, projects, status, contact, clear"
 };
+
+function Arrow() {
+  return <span aria-hidden="true" className="arrow">↗</span>;
+}
 
 function extractDomain(url = "") {
   try {
@@ -201,20 +203,10 @@ function formatRelativeDate(dateStr) {
   return `${months}MO AGO`;
 }
 
-function Arrow() {
-  return (
-    <span aria-hidden="true" className="arrow">
-      ↗
-    </span>
-  );
-}
-
 function getProjectMark(name = "") {
   const normalized = name.toLowerCase().replace(/[^a-z0-9]/g, "");
   if (normalized === "unitrack") return "U/";
   if (normalized === "quickcart") return "Q+";
-  if (normalized.includes("adverse")) return "AD";
-  if (normalized.includes("cuewise")) return "CW";
   if (normalized.includes("piggyvest")) return "PV";
   if (normalized.includes("mixlr")) return "MX";
   if (normalized.includes("blog")) return "B/";
@@ -225,62 +217,63 @@ function getProjectMark(name = "") {
     : (words[0] || "PR").slice(0, 2).toUpperCase();
 }
 
-function ProjectCard({ project, playSound }) {
+function ProjectCard({ project, onCopyClone }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const tilt = useSpotlightTilt(4.5);
+  const [cloneCopied, setCloneCopied] = useState(false);
+  const repoSlug = project.repoSlug || project.repo.replace(/^https?:\/\/github\.com\//i, "");
+
+  const handleCopyClone = () => {
+    onCopyClone(`git clone ${project.repo}.git`, project.name);
+    setCloneCopied(true);
+    window.setTimeout(() => setCloneCopied(false), 1800);
+  };
 
   return (
-    <article
-      ref={tilt.ref}
-      onPointerMove={tilt.onPointerMove}
-      onPointerLeave={tilt.onPointerLeave}
-      className={`project-card holo-tilt ${detailsOpen ? "is-expanded" : ""}`}
-    >
+    <article className="project-card">
       <div className="project-card-top">
-        <span>CORE SYSTEM // {project.code}</span>
-        <span className="project-signal">
-          <i /> DEPLOYED
-        </span>
+        <span>SELECTED BUILD / {project.code}</span>
+        <span className="project-signal"><i /> PROJECT</span>
       </div>
-
-      <ProjectBlueprint name={project.name} code={project.code} />
-
+      <div className="project-art" aria-hidden="true">
+        <span className="art-orbit orbit-one" />
+        <span className="art-orbit orbit-two" />
+        <span className="art-mark">{getProjectMark(project.name)}</span>
+        <span className="art-index">{project.code}</span>
+      </div>
       <div className="project-content">
         <p className="eyebrow">{project.type}</p>
         <h3>{project.name}</h3>
         <p className="project-description">{project.description}</p>
-
-        <div className="tag-list" aria-label="Technologies used">
-          {project.stack.map((item) => (
-            <span key={item}>{item}</span>
-          ))}
+        <div className="tag-list">
+          {project.stack.map((item) => <span key={item}>{item}</span>)}
         </div>
-
+        <div className="project-repo-bar">
+          <code>git / {repoSlug}</code>
+          <button
+            type="button"
+            className={`clone-copy-btn ${cloneCopied ? "is-copied" : ""}`}
+            onClick={handleCopyClone}
+            aria-label={`Copy git clone command for ${project.name}`}
+          >
+            {cloneCopied ? "CLONE COPIED ✓" : "COPY GIT CLONE"}
+          </button>
+        </div>
         <button
           className="case-study-toggle"
           type="button"
           aria-expanded={detailsOpen}
-          onClick={() => {
-            setDetailsOpen(!detailsOpen);
-            playSound?.(detailsOpen ? "click" : "open");
-          }}
+          onClick={() => setDetailsOpen(!detailsOpen)}
         >
-          <span>{detailsOpen ? "CLOSE CASE STUDY −" : "EXPLORE CASE STUDY +"}</span>
-          <span className="toggle-meta">{detailsOpen ? "COLLAPSE" : "OVERVIEW"}</span>
+          {detailsOpen ? "CLOSE CASE STUDY −" : "EXPLORE CASE STUDY +"}
+          <span>{detailsOpen ? "LESS" : "OVERVIEW"}</span>
         </button>
-
         {detailsOpen && (
           <div className="case-study-details">
             <p>{project.details}</p>
             <h4>PROJECT FOCUS</h4>
-            <ul>
-              {project.focus.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            <ul>{project.focus.map((item) => <li key={item}>{item}</li>)}</ul>
           </div>
         )}
-
         <div className="project-links">
           {project.projectPage && (
             <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${project.projectPage}`}>
@@ -301,11 +294,10 @@ function ProjectCard({ project, playSound }) {
   );
 }
 
-function LivePreviewCard({ project, index, playSound }) {
+function LivePreviewCard({ project, index }) {
   const [previewState, setPreviewState] = useState("loading");
   const [previewDevice, setPreviewDevice] = useState("desktop");
   const [refreshKey, setRefreshKey] = useState(0);
-  const tilt = useSpotlightTilt(3);
   const previewKey = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const screenshotVariant = previewDevice === "mobile" ? "-mobile" : "";
   const screenshotUrl = `${import.meta.env.BASE_URL}previews/${previewKey}${screenshotVariant}.png?v=${refreshKey}`;
@@ -314,31 +306,21 @@ function LivePreviewCard({ project, index, playSound }) {
   const refreshPreview = () => {
     setPreviewState("loading");
     setRefreshKey((value) => value + 1);
-    playSound?.("click");
   };
 
   const selectPreviewDevice = (device) => {
     setPreviewDevice(device);
     setPreviewState("loading");
     setRefreshKey(0);
-    playSound?.("click");
   };
 
   return (
-    <article
-      ref={tilt.ref}
-      onPointerMove={tilt.onPointerMove}
-      onPointerLeave={tilt.onPointerLeave}
-      className="live-preview-card holo-tilt"
-    >
-      <div className="holo-window-chrome">
-        <span className="window-dots" aria-hidden="true">
-          <i /><i /><i />
-        </span>
-        <span className="window-domain">{domain}</span>
-        <span className="window-mode">{previewDevice === "mobile" ? "390×844" : "1440×900"}</span>
+    <article className="live-preview-card">
+      <div className="live-preview-urlbar">
+        <span className="urlbar-dots" aria-hidden="true"><i /><i /><i /></span>
+        <span className="urlbar-host">{domain}</span>
+        <span className="urlbar-res">{previewDevice === "mobile" ? "390×844" : "DESKTOP"}</span>
       </div>
-
       <a
         className={`live-preview-image ${previewDevice === "mobile" ? "is-mobile" : ""}`}
         href={project.live}
@@ -368,19 +350,15 @@ function LivePreviewCard({ project, index, playSound }) {
           </span>
         )}
         {previewState === "ready" && (
-          <span className="preview-ready">
-            CAPTURE READY <i />
-          </span>
+          <span className="preview-ready">CAPTURE READY <i /></span>
         )}
         <span className="preview-open">OPEN LIVE ↗</span>
       </a>
-
       <div className="live-preview-info">
-        <div className="live-preview-title-row">
+        <div>
           <span className="preview-number">{String(index + 1).padStart(2, "0")}</span>
           <h3>{project.name}</h3>
         </div>
-
         <div className="preview-device-switch" role="group" aria-label={project.name + " screenshot size"}>
           <button
             type="button"
@@ -399,9 +377,7 @@ function LivePreviewCard({ project, index, playSound }) {
             MOBILE
           </button>
         </div>
-
         <p>{project.description}</p>
-
         <div className="live-preview-bottom">
           <span>{project.stack?.slice(0, 3).join(" · ") || "WEB PROJECT"}</span>
           <span className="live-preview-links">
@@ -430,106 +406,105 @@ export default function App() {
   const [liveProjectFilter, setLiveProjectFilter] = useState("all");
   const [showIntroLoader, setShowIntroLoader] = useState(true);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [spectrum, setSpectrum] = useState("cyan");
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [hudScanlines, setHudScanlines] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [localTime, setLocalTime] = useState("WAT");
   const [copiedKey, setCopiedKey] = useState("");
   const [toastMessage, setToastMessage] = useState("");
-  const [localTime, setLocalTime] = useState("WAT · UTC+1");
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [activeSection, setActiveSection] = useState("");
 
-  const playSound = useSoundFX(soundEnabled);
-  const contactTilt = useSpotlightTilt(3);
+  // Interactive terminal shell inside PERSONALITY.SYS card
+  const [shellOpen, setShellOpen] = useState(false);
+  const [shellInput, setShellInput] = useState("");
+  const [shellHistory, setShellHistory] = useState([
+    { cmd: "help", out: TERMINAL_RESPONSES.help }
+  ]);
+  const shellInputRef = useRef(null);
+  const liveSearchRef = useRef(null);
 
-  // Load saved spectrum preference after hydration (SSR-safe)
+  // Fast boot sequence matching the earlier AD3N1X boot identity
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("ad3n1x-spectrum");
-      if (saved && SPECTRA.some((s) => s.id === saved)) {
-        setSpectrum(saved);
-      }
-    } catch {
-      // Ignore storage restrictions
-    }
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setShowIntroLoader(false), reducedMotion ? 0 : 750);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  // Update live West Africa Time (Osogbo / Nigeria — Africa/Lagos) + UTC clock
+  // Live West Africa Time (Osogbo, Nigeria — Africa/Lagos)
   useEffect(() => {
-    const updateClock = () => {
+    const tick = () => {
       try {
-        const now = new Date();
         const wat = new Intl.DateTimeFormat("en-GB", {
           timeZone: "Africa/Lagos",
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
           hour12: false
-        }).format(now);
+        }).format(new Date());
         setLocalTime(`${wat} WAT`);
       } catch {
-        setLocalTime("WAT · UTC+1");
+        setLocalTime("WAT");
       }
     };
-    updateClock();
-    const interval = window.setInterval(updateClock, 1000);
-    return () => window.clearInterval(interval);
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
   }, []);
 
-  // Crisp, fast aperture boot (0ms on reduced motion, 520ms standard)
-  useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setShowIntroLoader(false), reducedMotion ? 0 : 520);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  // Scroll telemetry progress bar & active section observer
+  // Scroll progress bar, active nav section tracking & keyboard shortcuts (Cmd+K /)
   useEffect(() => {
     const onScroll = () => {
-      const docH = document.documentElement.scrollHeight - window.innerHeight;
-      if (docH <= 0) {
-        setScrollProgress(0);
-        return;
-      }
-      setScrollProgress(Math.min(100, Math.max(0, (window.scrollY / docH) * 100)));
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(total > 0 ? Math.min(100, Math.max(0, (window.scrollY / total) * 100)) : 0);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    const sectionIds = ["work", "approach", "stack", "repositories", "contact"];
-    const elements = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+    const ids = ["work", "approach", "stack"];
+    const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean);
     let observer;
-    if ("IntersectionObserver" in window && elements.length) {
+    if ("IntersectionObserver" in window && nodes.length) {
       observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) setActiveSection(entry.target.id);
           });
         },
-        { rootMargin: "-35% 0px -50% 0px" }
+        { rootMargin: "-30% 0px -55% 0px" }
       );
-      elements.forEach((el) => observer.observe(el));
+      nodes.forEach((el) => observer.observe(el));
     }
 
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      observer?.disconnect();
-    };
-  }, []);
-
-  // Global keyboard shortcut: Cmd+K / Ctrl+K opens Command Palette
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
         setCommandOpen((prev) => !prev);
+        return;
+      }
+      if (
+        event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !commandOpen
+      ) {
+        const tag = document.activeElement?.tagName?.toLowerCase();
+        if (tag === "input" || tag === "textarea") return;
+        const target = liveSearchRef.current || document.getElementById("live-project-search");
+        if (target) {
+          event.preventDefault();
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          window.setTimeout(() => target.focus(), 200);
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
-  // Fetch live public GitHub repositories with localStorage cache
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("keydown", onKeyDown);
+      observer?.disconnect();
+    };
+  }, [commandOpen]);
+
   useEffect(() => {
     const controller = new AbortController();
     let hasCachedRepositories = false;
@@ -583,28 +558,39 @@ export default function App() {
     return () => controller.abort();
   }, [repoRetry]);
 
-  const showToast = useCallback((msg) => {
-    setToastMessage(msg);
+  const showToast = useCallback((message) => {
+    setToastMessage(message);
     window.setTimeout(() => {
-      setToastMessage((current) => (current === msg ? "" : current));
-    }, 2400);
+      setToastMessage((curr) => (curr === message ? "" : curr));
+    }, 2200);
   }, []);
 
   const copyContact = useCallback(
-    async (value, key = value, feedbackLabel = "COPIED TO CLIPBOARD") => {
+    async (value, key = value, toastLabel = "COPIED TO CLIPBOARD") => {
       try {
         await navigator.clipboard.writeText(value);
       } catch {
         window.prompt("Copy this contact information:", value);
       }
       setCopiedKey(key);
-      showToast(feedbackLabel);
-      playSound("confirm");
+      showToast(toastLabel);
       window.setTimeout(() => {
         setCopiedKey((curr) => (curr === key ? "" : curr));
-      }, 2000);
+      }, 1800);
     },
-    [playSound, showToast]
+    [showToast]
+  );
+
+  const copyGitClone = useCallback(
+    async (commandText, projectName) => {
+      try {
+        await navigator.clipboard.writeText(commandText);
+      } catch {
+        window.prompt("Copy git clone command:", commandText);
+      }
+      showToast(`GIT CLONE COPIED // ${projectName.toUpperCase()}`);
+    },
+    [showToast]
   );
 
   const downloadVCard = useCallback(() => {
@@ -635,36 +621,28 @@ export default function App() {
     link.remove();
     URL.revokeObjectURL(url);
     showToast("CONTACT CARD (.VCF) DOWNLOADED");
-    playSound("confirm");
-  }, [playSound, showToast]);
-
-  const selectSpectrum = (id) => {
-    setSpectrum(id);
-    try {
-      window.localStorage.setItem("ad3n1x-spectrum", id);
-    } catch {
-      // Ignore storage restrictions
-    }
-    playSound("click");
-    const found = SPECTRA.find((s) => s.id === id);
-    if (found) showToast(`SPECTRUM // ${found.label}`);
-  };
-
-  const cycleSpectrum = useCallback(() => {
-    const idx = SPECTRA.findIndex((s) => s.id === spectrum);
-    const next = SPECTRA[(idx + 1) % SPECTRA.length];
-    selectSpectrum(next.id);
-  }, [spectrum]);
-
-  const toggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      showToast(next ? "TELEMETRY AUDIO FX ENABLED" : "TELEMETRY AUDIO FX MUTED");
-      return next;
-    });
   }, [showToast]);
 
-  const closeCommand = useCallback(() => setCommandOpen(false), []);
+  const runShellCommand = (rawCommand) => {
+    const cleaned = rawCommand.trim().toLowerCase().replace(/^>\s*/, "");
+    if (!cleaned) return;
+    if (cleaned === "clear") {
+      setShellHistory([{ cmd: "clear", out: "Terminal cleared. Try: whoami, stack, projects, status, contact" }]);
+      return;
+    }
+    const reply = TERMINAL_RESPONSES[cleaned] || `command not found: ${cleaned} — try whoami, stack, projects, status, contact`;
+    setShellHistory((prev) => [...prev.slice(-3), { cmd: cleaned, out: reply }]);
+  };
+
+  const allContactAction = useCallback(
+    () => copyContact(ALL_CONTACT_INFO, "all-contact", "ALL CONTACT INFO COPIED"),
+    [copyContact]
+  );
+
+  const copyPrimaryEmail = useCallback(
+    () => copyContact("adenix271@gmail.com", "primary-email", "EMAIL COPIED // adenix271@gmail.com"),
+    [copyContact]
+  );
 
   const handleFocusProject = useCallback(
     (projectName) => {
@@ -713,8 +691,9 @@ export default function App() {
         stack: repo.language ? [repo.language] : ["Web project"],
         live: repo.homepage.trim(),
         repo: repo.html_url,
-        code: String(featuredOverrides.length + index + 1).padStart(2, "0"),
+        repoSlug: repo.full_name || `Ad3n1x/${repo.name}`,
         domain: extractDomain(repo.homepage.trim()),
+        code: String(featuredOverrides.length + index + 1).padStart(2, "0"),
         autoDiscovered: true,
         updatedAt: repo.updated_at
       };
@@ -765,7 +744,7 @@ export default function App() {
     return searchableText.toLowerCase().includes(repoQuery.trim().toLowerCase());
   });
 
-  const languageBreakdown = useMemo(() => {
+  const repoLanguageStats = useMemo(() => {
     const counts = {};
     let total = 0;
     repositories.forEach((repo) => {
@@ -780,163 +759,95 @@ export default function App() {
       .map(([lang, count]) => ({
         lang,
         count,
-        pct: total ? Math.round((count / total) * 100) : 0,
-        color: LANGUAGE_COLORS[lang] || LANGUAGE_COLORS.default
+        pct: total ? Math.round((count / total) * 100) : 0
       }));
   }, [repositories]);
 
-  const activeSpectrumLabel = (SPECTRA.find((s) => s.id === spectrum) || SPECTRA[0]).label;
-
   return (
-    <div
-      className={`site-shell ${hudScanlines ? "has-scanlines" : ""}`}
-      data-spectrum={spectrum}
-    >
+    <div className="site-shell">
       {showIntroLoader && (
         <div
           className="boot-loader"
           role="status"
-          aria-label="Initializing spatial portfolio"
+          aria-label="Loading portfolio"
           onClick={() => setShowIntroLoader(false)}
         >
           <div className="boot-loader-grid" aria-hidden="true" />
-          <div className="boot-loader-scanline" aria-hidden="true" />
           <div className="boot-loader-core">
-            <span className="boot-loader-label">INITIALIZING SPATIAL INTERFACE</span>
+            <span className="boot-loader-label">INITIALIZING PORTFOLIO</span>
             <div className="boot-loader-mark" aria-hidden="true">
               <span>AD</span><b>3</b><span>N1X</span><i>_</i>
             </div>
             <div className="boot-loader-track"><span /></div>
             <span className="boot-loader-status">THINK <b>→</b> BUILD <b>→</b> REFINE</span>
           </div>
-          <span className="boot-loader-index">SYS.BOOT // CLICK TO SKIP</span>
+          <span className="boot-loader-index">SYS.BOOT / 001</span>
         </div>
       )}
 
-      <AtmosphereField spectrum={spectrum} />
+      <div className="ambient" aria-hidden="true" />
 
-      {/* Floating Scroll Progress Telemetry Bar */}
-      <div className="scroll-telemetry-track" aria-hidden="true">
-        <div className="scroll-telemetry-fill" style={{ width: `${scrollProgress}%` }} />
-      </div>
-
-      {/* Live Futuristic Toast Notification */}
       {toastMessage && (
-        <div className="hud-toast" role="status" aria-live="polite">
-          <i /> {toastMessage}
+        <div className="dev-toast" role="status" aria-live="polite">
+          <span className="dev-toast-prompt">&gt;_</span> {toastMessage}
         </div>
       )}
 
       <header className="header">
+        <div className="header-progress" aria-hidden="true" style={{ width: `${scrollProgress}%` }} />
         <a className="brand" href="#home" aria-label="AD3N1X home">
           AD<span>3</span>N1X<span className="brand-cursor">_</span>
         </a>
-
         <nav
           id="main-navigation"
           className={`nav ${mobileMenuOpen ? "nav-open" : ""}`}
           aria-label="Main navigation"
         >
           <a
-            className={activeSection === "work" ? "is-current" : ""}
+            className={activeSection === "work" ? "is-active" : ""}
             onClick={() => setMobileMenuOpen(false)}
             href="#work"
           >
             WORK <span>01</span>
           </a>
           <a
-            className={activeSection === "approach" ? "is-current" : ""}
+            className={activeSection === "approach" ? "is-active" : ""}
             onClick={() => setMobileMenuOpen(false)}
             href="#approach"
           >
             APPROACH <span>02</span>
           </a>
           <a
-            className={activeSection === "stack" ? "is-current" : ""}
+            className={activeSection === "stack" ? "is-active" : ""}
             onClick={() => setMobileMenuOpen(false)}
             href="#stack"
           >
             STACK <span>03</span>
           </a>
-          <div className="nav-mobile-controls" aria-label="Interface atmosphere controls">
-            <span className="nav-mobile-label">SPECTRUM // {activeSpectrumLabel}</span>
-            <div className="nav-mobile-btns">
-              {SPECTRA.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`spectrum-dot dot-${item.id} ${spectrum === item.id ? "is-active" : ""}`}
-                  aria-label={`Switch spectrum to ${item.label}`}
-                  aria-pressed={spectrum === item.id}
-                  onClick={() => selectSpectrum(item.id)}
-                />
-              ))}
-              <button
-                type="button"
-                className={`hud-icon-btn ${soundEnabled ? "is-on" : ""}`}
-                aria-pressed={soundEnabled}
-                onClick={toggleSound}
-              >
-                {soundEnabled ? "SFX·ON" : "SFX·OFF"}
-              </button>
-            </div>
+          <div className="nav-mobile-extra">
+            <button
+              type="button"
+              className="nav-mobile-cmd"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setCommandOpen(true);
+              }}
+            >
+              &gt;_ OPEN COMMAND PALETTE (⌘K)
+            </button>
           </div>
         </nav>
-
         <div className="header-actions">
-          <div className="spectrum-switcher" role="group" aria-label="Visual color spectrum">
-            {SPECTRA.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`spectrum-dot dot-${item.id} ${spectrum === item.id ? "is-active" : ""}`}
-                aria-label={`Switch spectrum to ${item.label}`}
-                aria-pressed={spectrum === item.id}
-                title={item.label}
-                onClick={() => selectSpectrum(item.id)}
-              />
-            ))}
-          </div>
-
           <button
             type="button"
-            className={`hud-icon-btn ${soundEnabled ? "is-on" : ""}`}
-            aria-label={soundEnabled ? "Mute UI sound effects" : "Enable UI sound effects"}
-            aria-pressed={soundEnabled}
-            title="Toggle synthesized UI audio"
-            onClick={toggleSound}
+            className="header-cmd"
+            aria-label="Open command palette (Command or Control + K)"
+            onClick={() => setCommandOpen(true)}
           >
-            {soundEnabled ? "SFX·ON" : "SFX·OFF"}
+            <span aria-hidden="true">&gt;_</span>
+            <span className="header-cmd-label">CMD</span>
+            <kbd>⌘K</kbd>
           </button>
-
-          <button
-            type="button"
-            className={`hud-icon-btn scanline-btn ${hudScanlines ? "is-on" : ""}`}
-            aria-label="Toggle HUD scanlines overlay"
-            aria-pressed={hudScanlines}
-            title="Toggle optical HUD scanlines"
-            onClick={() => {
-              setHudScanlines((v) => !v);
-              playSound("click");
-            }}
-          >
-            HUD
-          </button>
-
-          <button
-            type="button"
-            className="cmd-trigger-btn"
-            aria-label="Open command palette (Control or Command + K)"
-            onClick={() => {
-              setCommandOpen(true);
-              playSound("open");
-            }}
-          >
-            <span className="cmd-spark" aria-hidden="true">⌘</span>
-            <span className="cmd-trigger-text">CMD</span>
-            <kbd>K</kbd>
-          </button>
-
           <a
             className="header-contact"
             onClick={() => setMobileMenuOpen(false)}
@@ -944,17 +855,13 @@ export default function App() {
           >
             CONTACT <Arrow />
           </a>
-
           <button
-            type="button"
             className="menu-toggle"
+            type="button"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-controls="main-navigation"
             aria-expanded={mobileMenuOpen}
-            onClick={() => {
-              setMobileMenuOpen(!mobileMenuOpen);
-              playSound("click");
-            }}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             {mobileMenuOpen ? "CLOSE −" : "MENU +"}
           </button>
@@ -962,84 +869,151 @@ export default function App() {
       </header>
 
       <main id="home">
-        {/* HERO SECTION */}
         <section className="hero page-width">
           <div className="hero-main">
             <div className="hero-kicker">
-              <span className="pulse" />
-              <span>SOFTWARE ENGINEERING · ASPIRING MECHATRONICS</span>
+              <span className="pulse" /> SOFTWARE ENGINEERING · ASPIRING MECHATRONICS
             </div>
-
             <h1>
               Software by craft.
               <br />
-              <span className="hero-gradient-text">Systems by curiosity.</span>
+              <span>Systems by curiosity.</span>
               <br />
               Built to connect<span className="acid">.</span>
             </h1>
-
             <p className="hero-intro">
-              I&apos;m <strong>AD3N1X (Adeniran Victor Adebowale)</strong> — currently pursuing a{" "}
-              <strong>Professional Diploma in Computer Software Engineering at SQI College of ICT</strong>, while
-              working toward a future in <strong>Mechatronics Engineering</strong>. I build software and explore how
-              intelligent systems connect code with the physical world.
+              I&apos;m AD3N1X — currently pursuing a Professional Diploma in Computer Software Engineering at SQI
+              College of ICT, while working toward a future in Mechatronics Engineering. I build software and
+              explore how intelligent systems connect code with the physical world.
             </p>
-
             <div className="hero-actions">
-              <a className="btn btn-primary" href="#work" onClick={() => playSound("click")}>
-                <span>EXPLORE MY WORK</span> <span>↓</span>
+              <a className="btn btn-primary" href="#work">
+                EXPLORE MY WORK <span>↓</span>
+              </a>
+              <a className="btn btn-quiet" href={GITHUB} target="_blank" rel="noreferrer">
+                GITHUB PROFILE <Arrow />
               </a>
               <button
                 type="button"
-                className="btn btn-quiet"
+                className="btn btn-terminal"
                 onClick={() => {
-                  setCommandOpen(true);
-                  playSound("open");
+                  setShellOpen(true);
+                  window.setTimeout(() => shellInputRef.current?.focus(), 60);
                 }}
               >
-                <span>COMMAND DECK</span> <kbd>⌘K</kbd>
+                &gt;_ RUN SHELL
               </button>
-              <a
-                className="btn btn-ghost"
-                href={GITHUB}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => playSound("click")}
-              >
-                GITHUB <Arrow />
-              </a>
             </div>
-
             <div className="hero-meta">
-              <span><i /> OSOGBO, NIGERIA</span>
+              <span>BASED IN OSOGBO, NIGERIA</span>
               <span>LOCAL {localTime}</span>
               <span>LEARN / BUILD / REFINE</span>
+              <span className="hero-branch">GIT: MAIN</span>
             </div>
           </div>
 
-          <MechatronicsCore playSound={playSound} localTime={localTime} spectrum={spectrum} />
+          <aside className="identity-card" aria-label="Developer profile">
+            <div className="identity-head">
+              <span>PERSONALITY.SYS</span>
+              <span className="identity-head-actions">
+                <span>BUILD 2026.10</span>
+                <button
+                  type="button"
+                  className={`shell-toggle-btn ${shellOpen ? "is-open" : ""}`}
+                  aria-expanded={shellOpen}
+                  onClick={() => {
+                    setShellOpen((prev) => !prev);
+                    window.setTimeout(() => shellInputRef.current?.focus(), 50);
+                  }}
+                >
+                  {shellOpen ? "SHELL −" : ">_ SHELL"}
+                </button>
+              </span>
+            </div>
+            <div className="identity-symbol">
+              <span>AD</span><b>3</b><span>N1X</span><i>_</i>
+            </div>
+            <div className="identity-rule" />
+            <div className="identity-line"><span>DEFAULT MODE</span><strong>CURIOUS</strong></div>
+            <div className="identity-line"><span>WORKFLOW</span><strong>THINK → BUILD → TEST</strong></div>
+            <div className="identity-line"><span>CORE BELIEF</span><strong>USEFUL OVER NOISY</strong></div>
+            <div className="identity-bottom">
+              <span><i /> CURRENTLY LEARNING</span>
+              <span>0xAD3N1X</span>
+            </div>
 
-          <div className="hero-index">
-            <span>PORTFOLIO // 001—026</span>
-            <span>SPECTRUM: {activeSpectrumLabel}</span>
-          </div>
+            <div className="identity-shell">
+              <div className="shell-quick-cmds" role="group" aria-label="Quick developer terminal commands">
+                {["whoami", "stack", "projects", "contact"].map((cmd) => (
+                  <button
+                    key={cmd}
+                    type="button"
+                    className="shell-chip"
+                    onClick={() => {
+                      setShellOpen(true);
+                      runShellCommand(cmd);
+                    }}
+                  >
+                    {cmd}
+                  </button>
+                ))}
+              </div>
+
+              {shellOpen && (
+                <div className="shell-console">
+                  <div className="shell-output" aria-live="polite">
+                    {shellHistory.map((entry, idx) => (
+                      <div className="shell-entry" key={`${entry.cmd}-${idx}`}>
+                        <span className="shell-cmd-line">ad3n1x@portfolio:~$ {entry.cmd}</span>
+                        <span className="shell-out-line">{entry.out}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    className="shell-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      runShellCommand(shellInput);
+                      setShellInput("");
+                    }}
+                  >
+                    <label htmlFor="identity-shell-input" className="shell-prompt-label">
+                      ~$
+                    </label>
+                    <input
+                      ref={shellInputRef}
+                      id="identity-shell-input"
+                      type="text"
+                      className="shell-input"
+                      value={shellInput}
+                      onChange={(event) => setShellInput(event.target.value)}
+                      placeholder="type help, whoami, stack, projects, contact…"
+                      autoComplete="off"
+                    />
+                  </form>
+                </div>
+              )}
+            </div>
+
+            <div className="card-caption">LESS POSTURING.<br />MORE PROGRESS.</div>
+          </aside>
+
+          <div className="hero-index">PORTFOLIO / 001—026</div>
         </section>
 
-        {/* KINETIC DATA STREAM TICKER */}
         <div className="ticker" aria-label="Areas of focus">
           <div>
-            REACT 19 <b>◆</b> JAVASCRIPT <b>◆</b> NODE.JS &amp; EXPRESS <b>◆</b> MECHATRONICS TRAJECTORY{" "}
-            <b>◆</b> PYTHON [ACTIVE FOCUS] <b>◆</b> TYPESCRIPT [NEXT] <b>◆</b> SQI COLLEGE OF ICT <b>◆</b> REACT 19{" "}
-            <b>◆</b> JAVASCRIPT <b>◆</b> NODE.JS &amp; EXPRESS <b>◆</b> MECHATRONICS TRAJECTORY <b>◆</b> PYTHON [ACTIVE FOCUS]{" "}
-            <b>◆</b> TYPESCRIPT [NEXT] <b>◆</b> SQI COLLEGE OF ICT <b>◆</b>
+            FRONT-END DEVELOPMENT <b>✳</b> JAVASCRIPT <b>✳</b> REACT <b>✳</b> NODE.JS <b>✳</b> MONGODB <b>✳</b>{" "}
+            RESPONSIVE UI <b>✳</b> DEBUGGING <b>✳</b> PYTHON [LEARNING] <b>✳</b> TYPESCRIPT [NEXT] <b>✳</b>{" "}
+            FRONT-END DEVELOPMENT <b>✳</b> JAVASCRIPT <b>✳</b> REACT <b>✳</b> NODE.JS <b>✳</b> MONGODB <b>✳</b>{" "}
+            RESPONSIVE UI <b>✳</b> DEBUGGING <b>✳</b>
           </div>
         </div>
 
-        {/* 01 / SELECTED WORK */}
         <section id="work" className="section page-width">
           <div className="section-head">
             <div>
-              <p className="eyebrow">01 // SELECTED SYSTEMS</p>
+              <p className="eyebrow">01 / SELECTED WORK</p>
               <h2>
                 Made to be
                 <br />
@@ -1047,40 +1021,41 @@ export default function App() {
               </h2>
             </div>
             <p className="section-note">
-              Two featured builds chosen to lead with product thinking and practical engineering. Open each live
-              deployment, inspect the source code, or expand its honest case study boundary.
+              Two featured builds, chosen to lead with product thinking and practical engineering. Open the live
+              experience or inspect the source.
             </p>
           </div>
 
           <div className="featured-grid featured-grid-top">
             {projectsToFeature.slice(0, 2).map((project) => (
-              <ProjectCard key={project.repo} project={project} playSound={playSound} />
+              <ProjectCard key={project.repo} project={project} onCopyClone={copyGitClone} />
             ))}
           </div>
 
           <p className="section-note auto-feature-note">
-            Featured work is curated; the holographic window deck below discovers live public projects from GitHub
-            automatically.
+            Featured work is curated; the live gallery below discovers public projects from GitHub automatically.
           </p>
 
           <div className="live-work-head">
             <div>
               <p className="eyebrow">LIVE ON THE WEB</p>
-              <h3>
-                See it in action<span>.</span>
-              </h3>
+              <h3>See it in action<span>.</span></h3>
             </div>
             <p>
-              Real captured desktop and mobile previews, live production links, and source repositories in one
-              spatial explorer. WestCiti and the portfolio itself are intentionally excluded.
+              Captured desktop and mobile previews, live links, and source code in one place. WestCiti and the
+              portfolio itself are intentionally excluded.
             </p>
           </div>
 
           <div className="live-project-explorer" aria-label="Filter live projects">
-            <label className="live-project-search-label" htmlFor="live-project-search">
-              SEARCH THE PROJECT SHELF
-            </label>
+            <div className="live-project-search-top">
+              <label className="live-project-search-label" htmlFor="live-project-search">
+                SEARCH THE PROJECT SHELF
+              </label>
+              <kbd className="search-shortcut-kbd">PRESS / TO SEARCH</kbd>
+            </div>
             <input
+              ref={liveSearchRef}
               id="live-project-search"
               className="live-project-search"
               type="search"
@@ -1100,10 +1075,7 @@ export default function App() {
                   type="button"
                   className={liveProjectFilter === value ? "active" : ""}
                   aria-pressed={liveProjectFilter === value}
-                  onClick={() => {
-                    setLiveProjectFilter(value);
-                    playSound("click");
-                  }}
+                  onClick={() => setLiveProjectFilter(value)}
                 >
                   {label}
                 </button>
@@ -1117,12 +1089,7 @@ export default function App() {
           {filteredLiveProjects.length ? (
             <div className="live-preview-grid">
               {filteredLiveProjects.map((project) => (
-                <LivePreviewCard
-                  key={project.live}
-                  project={project}
-                  index={liveProjects.indexOf(project)}
-                  playSound={playSound}
-                />
+                <LivePreviewCard key={project.live} project={project} index={liveProjects.indexOf(project)} />
               ))}
             </div>
           ) : (
@@ -1134,7 +1101,6 @@ export default function App() {
                 onClick={() => {
                   setLiveProjectQuery("");
                   setLiveProjectFilter("all");
-                  playSound("click");
                 }}
               >
                 RESET EXPLORER ↺
@@ -1145,17 +1111,16 @@ export default function App() {
           {repoState === "ready" && (
             <p className="live-gallery-footnote">
               {liveProjects.length} live project link{liveProjects.length === 1 ? "" : "s"} found from curated
-              builds and public GitHub repositories. Desktop and mobile captures are refreshed from deployed
-              projects.
+              builds and public GitHub repositories. Desktop and mobile captures are refreshed automatically from
+              deployed projects.
             </p>
           )}
         </section>
 
-        {/* 02 / APPROACH & MECHATRONICS TRAJECTORY */}
         <section id="approach" className="approach-section">
           <div className="page-width approach-layout">
             <div className="approach-heading">
-              <p className="eyebrow">02 // HOW I WORK</p>
+              <p className="eyebrow">02 / HOW I WORK</p>
               <h2>
                 I don&apos;t need
                 <br />
@@ -1165,9 +1130,9 @@ export default function App() {
                 <br />
                 <span>what&apos;s next.</span>
               </h2>
-              <div className="approach-signal-box">
-                <span className="signal-label">IDENTITY VERIFICATION</span>
-                <p>
+              <div className="approach-id-box">
+                <span className="id-box-tag">// identity.md</span>
+                <p className="approach-identity">
                   <strong>AD3N1X is the public developer identity of Adeniran Victor Adebowale.</strong> Adeniran
                   uses AD3N1X across his portfolio, GitHub projects, and professional developer profiles. This is
                   his official portfolio and primary source for his background and work.
@@ -1194,30 +1159,49 @@ export default function App() {
                 I build practical software projects while developing the technical foundation for that future
                 direction.
               </p>
-
-              <MechatronicsBridge playSound={playSound} />
-
-              <a
-                className="dev-article-card"
-                href="https://dev.to/ade_nix_271/beyond-tutorials-my-journey-into-building-real-software-products-2cid"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <div>
-                  <span className="dev-article-kicker">WRITING ON DEV COMMUNITY</span>
+              <p className="approach-identity">
+                Read{" "}
+                <a
+                  href="https://dev.to/ade_nix_271/beyond-tutorials-my-journey-into-building-real-software-products-2cid"
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   <strong>Beyond Tutorials: My Journey Into Building Real Software Products</strong>
+                </a>{" "}
+                on DEV Community for a first-person account of the engineering process behind these projects.
+              </p>
+
+              <div className="principles-block">
+                <div className="principles-head">
+                  <span>// engineering_principles</span>
+                  <span>v2026</span>
                 </div>
-                <span className="dev-article-arrow"><Arrow /></span>
-              </a>
+                <div className="principles">
+                  <div>
+                    <span>01</span>
+                    <strong>ASK WHY</strong>
+                    <p>Understand the logic, not just the steps.</p>
+                  </div>
+                  <div>
+                    <span>02</span>
+                    <strong>SHIP SOMETHING</strong>
+                    <p>Turn ideas into working experiments.</p>
+                  </div>
+                  <div>
+                    <span>03</span>
+                    <strong>REFINE HONESTLY</strong>
+                    <p>Use feedback to make the next version better.</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 03 / TOOLKIT & ACADEMIC ROADMAP */}
         <section id="stack" className="section page-width stack-section">
           <div className="section-head">
             <div>
-              <p className="eyebrow">03 // TOOLKIT IN PROGRESS</p>
+              <p className="eyebrow">03 / TOOLKIT IN PROGRESS</p>
               <h2>
                 Learning the
                 <br />
@@ -1225,8 +1209,8 @@ export default function App() {
               </h2>
             </div>
             <p className="section-note">
-              A grounded view of my current toolkit — with a clear distinction between foundations I use,
-              technologies I am actively developing, and what comes next.
+              A grounded view of my current toolkit — with a distinction between foundations I use and technologies
+              I&apos;m actively developing.
             </p>
           </div>
 
@@ -1234,54 +1218,48 @@ export default function App() {
             {capabilities.map((item) => (
               <article className="capability" key={item.n}>
                 <span className="capability-number">{item.n}</span>
-                <div className="capability-body">
-                  <div className="capability-title-row">
+                <div className="capability-main">
+                  <div className="capability-top">
                     <h3>{item.title}</h3>
                     <span className="capability-status">{item.status}</span>
                   </div>
                   <p>{item.body}</p>
+                  <div className="capability-tags" aria-label="Related tools">
+                    {item.tags.map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
+                  </div>
                 </div>
-                <div className="capability-telemetry" aria-label={`Practice level ${item.level} of 4`}>
-                  {[1, 2, 3, 4].map((seg) => (
-                    <i key={seg} className={seg <= item.level ? "is-lit" : ""} />
+                <div className="capability-meter" aria-label={`Practice status level ${item.level} of 4`}>
+                  {[1, 2, 3, 4].map((step) => (
+                    <i key={step} className={step <= item.level ? "is-filled" : ""} />
                   ))}
                 </div>
+                <span className="capability-arrow" aria-hidden="true">↗</span>
               </article>
             ))}
           </div>
 
           <div className="education-card">
-            <div className="education-card-main">
+            <div>
               <p className="eyebrow">CURRENT FORMAL PROGRAMME</p>
               <h3>Professional Diploma in Computer Software Engineering</h3>
-              <p className="edu-school">SQI College of ICT · Expected November 2026</p>
-              <div className="edu-pills-row">
-                <span className="edu-mini-pill">
-                  <i className="dot-active" /> PYTHON: CURRENT FOCUS
-                </span>
-                <span className="edu-mini-pill">
-                  <i className="dot-queued" /> TYPESCRIPT: PLANNED NEXT
-                </span>
-                <span className="edu-mini-pill">
-                  <i className="dot-future" /> ASPIRATION: MECHATRONICS ENGINEERING
-                </span>
-              </div>
+              <p>SQI College of ICT · Expected November 2026</p>
               <p className="learning-detail">
-                Academic aspiration: Mechatronics Engineering — an intended future study goal connecting software,
-                electronics, control systems, and mechanics, not my current diploma programme.
+                Academic aspiration: Mechatronics Engineering — a future study goal, not my current programme.
+              </p>
+              <p className="learning-detail">
+                Python: current learning focus · TypeScript: planned next step
               </p>
             </div>
-            <span className="learning-pill">
-              <i /> IN PROGRESS
-            </span>
+            <span className="learning-pill"><i /> IN PROGRESS</span>
           </div>
         </section>
 
-        {/* 04 / LIVE GITHUB REPOSITORY STREAM */}
         <section id="repositories" className="github-section">
           <div className="page-width github-layout">
-            <div className="github-copy">
-              <p className="eyebrow">04 // THE REPOSITORY STREAM</p>
+            <div>
+              <p className="eyebrow">04 / THE REPOSITORY SHELF</p>
               <h2>
                 Open tabs.
                 <br />
@@ -1307,25 +1285,20 @@ export default function App() {
             <div className="repo-panel">
               <div className="repo-panel-head">
                 <span>AD3N1X / PUBLIC REPOSITORIES</span>
-                <span className="repo-counter">{isRepoListAvailable ? String(repositories.length).padStart(2, "0") : "—"}</span>
+                <span>{isRepoListAvailable ? String(repositories.length).padStart(2, "0") : "—"}</span>
               </div>
 
-              {isRepoListAvailable && languageBreakdown.length > 0 && (
-                <div className="repo-lang-telemetry" aria-label="Public repository language distribution">
+              {isRepoListAvailable && repoLanguageStats.length > 0 && (
+                <div className="repo-lang-strip" aria-label="Public repository languages">
                   <div className="repo-lang-bar" aria-hidden="true">
-                    {languageBreakdown.map((item) => (
-                      <span
-                        key={item.lang}
-                        style={{ width: `${item.pct}%`, background: item.color }}
-                        title={`${item.lang}: ${item.count} repos`}
-                      />
+                    {repoLanguageStats.map((stat) => (
+                      <span key={stat.lang} style={{ width: `${stat.pct}%` }} />
                     ))}
                   </div>
-                  <div className="repo-lang-legend">
-                    {languageBreakdown.map((item) => (
-                      <span key={item.lang}>
-                        <i style={{ background: item.color }} />
-                        {item.lang} <b>{item.pct}%</b>
+                  <div className="repo-lang-list">
+                    {repoLanguageStats.map((stat) => (
+                      <span key={stat.lang}>
+                        <i /> {stat.lang} <b>{stat.pct}%</b>
                       </span>
                     ))}
                   </div>
@@ -1336,7 +1309,9 @@ export default function App() {
                 <>
                   <div className="repo-search-wrap">
                     <label htmlFor="repo-search">FIND A REPOSITORY</label>
-                    <span>{filteredRepositories.length} MATCH{filteredRepositories.length === 1 ? "" : "ES"}</span>
+                    <span>
+                      {filteredRepositories.length} MATCH{filteredRepositories.length === 1 ? "" : "ES"}
+                    </span>
                     <input
                       id="repo-search"
                       className="repo-search"
@@ -1348,34 +1323,32 @@ export default function App() {
                   </div>
                   <div className="repo-list">
                     {filteredRepositories.length ? (
-                      filteredRepositories.map((repo) => {
-                        const langColor = LANGUAGE_COLORS[repo.language] || LANGUAGE_COLORS.default;
-                        return (
-                          <a
-                            className="repo-row"
-                            key={repo.id}
-                            href={repo.html_url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <span className="repo-glyph" aria-hidden="true">⌘</span>
-                            <span className="repo-name">
-                              <strong>{repo.name}</strong>
-                              <small>{repo.description || "Independent project / experiment"}</small>
-                            </span>
-                            <span className="repo-language-list" aria-label="Languages used">
-                              {repo.language && (
-                                <span className="repo-language">
-                                  <i style={{ background: langColor }} />
-                                  {repo.language}
-                                </span>
-                              )}
-                              <span className="repo-updated">{formatRelativeDate(repo.updated_at)}</span>
-                            </span>
-                            <Arrow />
-                          </a>
-                        );
-                      })
+                      filteredRepositories.map((repo) => (
+                        <a
+                          className="repo-row"
+                          key={repo.id}
+                          href={repo.html_url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <span className="repo-glyph" aria-hidden="true">⌘</span>
+                          <span className="repo-name">
+                            <strong>{repo.name}</strong>
+                            <small>{repo.description || "Independent project / experiment"}</small>
+                          </span>
+                          <span className="repo-language-list" aria-label="Languages used">
+                            {repo.language && (
+                              <span className="repo-language" key={repo.language}>
+                                {repo.language}
+                              </span>
+                            )}
+                            {repo.updated_at && (
+                              <span className="repo-age">{formatRelativeDate(repo.updated_at)}</span>
+                            )}
+                          </span>
+                          <Arrow />
+                        </a>
+                      ))
                     ) : (
                       <p className="repo-no-results">No repositories match that search. Try another keyword.</p>
                     )}
@@ -1406,13 +1379,7 @@ export default function App() {
               )}
 
               {isRepoListAvailable && repositories.length > 8 && (
-                <button
-                  className="show-more"
-                  onClick={() => {
-                    setShowAll(!showAll);
-                    playSound("click");
-                  }}
-                >
+                <button className="show-more" onClick={() => setShowAll(!showAll)}>
                   {showAll ? "SHOW LESS ↑" : "SHOW MORE REPOSITORIES ↓"}
                 </button>
               )}
@@ -1420,11 +1387,10 @@ export default function App() {
           </div>
         </section>
 
-        {/* 05 / OPEN CHANNEL (CONTACT UPLINK) */}
         <section id="contact" className="contact-section">
           <div className="page-width contact-layout">
-            <div className="contact-copy">
-              <p className="eyebrow">05 // OPEN CHANNEL</p>
+            <div>
+              <p className="eyebrow">05 / OPEN CHANNEL</p>
               <h2>
                 Have a useful
                 <br />
@@ -1434,145 +1400,121 @@ export default function App() {
                 Open to junior opportunities, internships, thoughtful collaborations, and projects where I can
                 contribute while learning.
               </p>
-
-              <div className="contact-telemetry-strip">
-                <div>
-                  <span>UPLINK STATUS</span>
-                  <strong><i /> ACCEPTING MESSAGES</strong>
-                </div>
-                <div>
-                  <span>TIMEZONE</span>
-                  <strong>OSOGBO, NG · {localTime}</strong>
-                </div>
+              <div className="contact-terminal-note">
+                <span className="status-dot" /> CHANNEL OPEN · OSOGBO, NG · {localTime}
               </div>
             </div>
 
-            <div
-              ref={contactTilt.ref}
-              onPointerMove={contactTilt.onPointerMove}
-              onPointerLeave={contactTilt.onPointerLeave}
-              className="contact-card holo-tilt"
-            >
+            <div className="contact-card">
               <div className="contact-card-head">
                 <span className="contact-label">START A CONVERSATION</span>
-                <span className="contact-enc">TLS // DIRECT</span>
+                <span className="contact-file">contact.config</span>
               </div>
 
               <a className="contact-email" href="mailto:adenix271@gmail.com">
-                <span>adenix271@gmail.com</span> <Arrow />
+                adenix271@gmail.com <Arrow />
               </a>
               <button
                 type="button"
                 className={`copy-email ${copiedKey === "primary-email" ? "is-copied" : ""}`}
-                onClick={() => copyContact("adenix271@gmail.com", "primary-email", "PRIMARY EMAIL COPIED")}
+                onClick={copyPrimaryEmail}
               >
-                <span>{copiedKey === "primary-email" ? "COPIED ✓" : "COPY EMAIL"}</span>{" "}
-                <b>{copiedKey === "primary-email" ? "✓" : "⧉"}</b>
+                {copiedKey === "primary-email" ? "EMAIL COPIED ✓" : "COPY EMAIL"}{" "}
+                <span>{copiedKey === "primary-email" ? "✓" : "⧉"}</span>
               </button>
 
-              <div className="contact-channel-group">
-                <div className="contact-channel-row">
-                  <a className="contact-social" href="mailto:adeniranabe@outlook.com">
-                    <span>ALTERNATE EMAIL</span>
-                    <strong>adeniranabe@outlook.com</strong>
-                    <Arrow />
-                  </a>
-                  <button
-                    type="button"
-                    className={`copy-mini ${copiedKey === "alt-email" ? "is-copied" : ""}`}
-                    onClick={() => copyContact("adeniranabe@outlook.com", "alt-email", "ALTERNATE EMAIL COPIED")}
-                  >
-                    {copiedKey === "alt-email" ? "COPIED ✓" : "COPY"}
-                  </button>
-                </div>
+              <a className="contact-social" href="mailto:adeniranabe@outlook.com">
+                <span>ALTERNATE EMAIL</span>
+                <strong>adeniranabe@outlook.com</strong>
+                <Arrow />
+              </a>
+              <button
+                type="button"
+                className={`copy-email ${copiedKey === "alt-email" ? "is-copied" : ""}`}
+                onClick={() => copyContact("adeniranabe@outlook.com", "alt-email", "ALTERNATE EMAIL COPIED")}
+              >
+                {copiedKey === "alt-email" ? "COPIED ✓" : "COPY ALTERNATE EMAIL"}{" "}
+                <span>{copiedKey === "alt-email" ? "✓" : "⧉"}</span>
+              </button>
 
-                <div className="contact-divider" />
+              <div className="contact-divider" />
 
-                <div className="contact-channel-row">
-                  <a className="contact-social" href="tel:+2347039237610">
-                    <span>PRIMARY PHONE</span>
-                    <strong>0703 923 7610</strong>
-                    <Arrow />
-                  </a>
-                  <button
-                    type="button"
-                    className={`copy-mini ${copiedKey === "phone-1" ? "is-copied" : ""}`}
-                    onClick={() => copyContact("0703 923 7610", "phone-1", "PHONE NUMBER COPIED")}
-                  >
-                    {copiedKey === "phone-1" ? "COPIED ✓" : "COPY"}
-                  </button>
-                </div>
+              <a className="contact-social" href="tel:+2347039237610">
+                <span>PHONE</span>
+                <strong>0703 923 7610</strong>
+                <Arrow />
+              </a>
+              <button
+                type="button"
+                className={`copy-email ${copiedKey === "phone-1" ? "is-copied" : ""}`}
+                onClick={() => copyContact("0703 923 7610", "phone-1", "PHONE NUMBER COPIED")}
+              >
+                {copiedKey === "phone-1" ? "COPIED ✓" : "COPY PHONE NUMBER"}{" "}
+                <span>{copiedKey === "phone-1" ? "✓" : "⧉"}</span>
+              </button>
 
-                <div className="contact-channel-row">
-                  <a className="contact-social" href="tel:+2349016953597">
-                    <span>SECONDARY PHONE</span>
-                    <strong>0901 695 3597</strong>
-                    <Arrow />
-                  </a>
-                  <button
-                    type="button"
-                    className={`copy-mini ${copiedKey === "phone-2" ? "is-copied" : ""}`}
-                    onClick={() => copyContact("0901 695 3597", "phone-2", "SECONDARY PHONE COPIED")}
-                  >
-                    {copiedKey === "phone-2" ? "COPIED ✓" : "COPY"}
-                  </button>
-                </div>
+              <a className="contact-social" href="tel:+2349016953597">
+                <span>PHONE</span>
+                <strong>0901 695 3597</strong>
+                <Arrow />
+              </a>
+              <button
+                type="button"
+                className={`copy-email ${copiedKey === "phone-2" ? "is-copied" : ""}`}
+                onClick={() => copyContact("0901 695 3597", "phone-2", "SECONDARY PHONE COPIED")}
+              >
+                {copiedKey === "phone-2" ? "COPIED ✓" : "COPY PHONE NUMBER"}{" "}
+                <span>{copiedKey === "phone-2" ? "✓" : "⧉"}</span>
+              </button>
 
-                <div className="contact-channel-row">
-                  <a
-                    className="contact-social"
-                    href="https://wa.me/2347039237610"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <span>WHATSAPP</span>
-                    <strong>0703 923 7610</strong>
-                    <Arrow />
-                  </a>
-                  <button
-                    type="button"
-                    className={`copy-mini ${copiedKey === "whatsapp" ? "is-copied" : ""}`}
-                    onClick={() => copyContact("0703 923 7610", "whatsapp", "WHATSAPP NUMBER COPIED")}
-                  >
-                    {copiedKey === "whatsapp" ? "COPIED ✓" : "COPY"}
-                  </button>
-                </div>
+              <a
+                className="contact-social"
+                href="https://wa.me/2347039237610"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span>WHATSAPP</span>
+                <strong>0703 923 7610</strong>
+                <Arrow />
+              </a>
+              <button
+                type="button"
+                className={`copy-email ${copiedKey === "whatsapp" ? "is-copied" : ""}`}
+                onClick={() => copyContact("0703 923 7610", "whatsapp", "WHATSAPP NUMBER COPIED")}
+              >
+                {copiedKey === "whatsapp" ? "COPIED ✓" : "COPY WHATSAPP NUMBER"}{" "}
+                <span>{copiedKey === "whatsapp" ? "✓" : "⧉"}</span>
+              </button>
 
-                <div className="contact-divider" />
+              <div className="contact-divider" />
 
-                <a className="contact-social" href={GITHUB} target="_blank" rel="noreferrer">
-                  <span>GITHUB</span>
-                  <strong>@Ad3n1x</strong>
-                  <Arrow />
-                </a>
-                <a
-                  className="contact-social"
-                  href="https://www.linkedin.com/in/adeniran-victor-ba28a7432/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <span>LINKEDIN</span>
-                  <strong>ADENIRAN VICTOR</strong>
-                  <Arrow />
-                </a>
-              </div>
+              <a className="contact-social" href={GITHUB} target="_blank" rel="noreferrer">
+                <span>GITHUB</span>
+                <strong>@Ad3n1x</strong>
+                <Arrow />
+              </a>
+              <a
+                className="contact-social"
+                href="https://www.linkedin.com/in/adeniran-victor-ba28a7432/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span>LINKEDIN</span>
+                <strong>ADENIRAN VICTOR</strong>
+                <Arrow />
+              </a>
 
-              <div className="contact-utility-actions">
+              <div className="contact-actions-row">
                 <button
                   type="button"
                   className={`copy-email copy-all-contact ${copiedKey === "all-contact" ? "is-copied" : ""}`}
-                  onClick={() => copyContact(ALL_CONTACT_INFO, "all-contact", "ALL CONTACT INFO COPIED")}
+                  onClick={allContactAction}
                 >
-                  <span>{copiedKey === "all-contact" ? "ALL CONTACT INFO COPIED ✓" : "COPY ALL CONTACT INFO"}</span>
-                  <b>⧉</b>
+                  {copiedKey === "all-contact" ? "ALL COPIED ✓" : "COPY ALL CONTACT INFO"}{" "}
+                  <span>{copiedKey === "all-contact" ? "✓" : "⧉"}</span>
                 </button>
-                <button
-                  type="button"
-                  className="copy-email download-vcard-btn"
-                  onClick={downloadVCard}
-                >
-                  <span>EXPORT CONTACT .VCF</span>
-                  <b>↓</b>
+                <button type="button" className="copy-email copy-vcard" onClick={downloadVCard}>
+                  DOWNLOAD .VCF <span>↓</span>
                 </button>
               </div>
             </div>
@@ -1585,23 +1527,18 @@ export default function App() {
           AD<span>3</span>N1X<span className="brand-cursor">_</span>
         </a>
         <p>Built with curiosity. Refined through practice.</p>
-        <a href="#home" className="footer-top-link">BACK TO TOP ↑</a>
-        <span className="footer-meta">© AD3N1X · 2026 · {localTime}</span>
+        <a href="#home">BACK TO TOP ↑</a>
+        <span>© AD3N1X · 2026 · REACT + VITE</span>
       </footer>
 
-      <CommandPalette
+      <DevCommandPalette
         open={commandOpen}
-        onClose={closeCommand}
+        onClose={() => setCommandOpen(false)}
         projects={liveProjects}
-        spectrum={spectrum}
-        onCycleSpectrum={cycleSpectrum}
-        soundEnabled={soundEnabled}
-        onToggleSound={toggleSound}
-        onCopyEmail={() => copyContact("adenix271@gmail.com", "primary-email", "PRIMARY EMAIL COPIED")}
-        onCopyAllContact={() => copyContact(ALL_CONTACT_INFO, "all-contact", "ALL CONTACT INFO COPIED")}
-        onDownloadVCard={downloadVCard}
         onFocusProject={handleFocusProject}
-        playSound={playSound}
+        onCopyEmail={copyPrimaryEmail}
+        onCopyAllContact={allContactAction}
+        onDownloadVCard={downloadVCard}
       />
     </div>
   );
