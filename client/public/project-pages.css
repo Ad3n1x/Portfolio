@@ -16,9 +16,26 @@
 *::before,
 *::after { box-sizing: border-box; }
 html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 100px;
+  scroll-padding-top: 92px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #364232 #0b0d0c;
   background: var(--bg);
+}
+html::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html::-webkit-scrollbar-track {
+  background: #0b0d0c;
+}
+html::-webkit-scrollbar-thumb {
+  background: #2d382a;
+  border-radius: 999px;
+  border: 2px solid #0b0d0c;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background: var(--acid);
 }
 body {
   margin: 0;
@@ -240,6 +257,7 @@ main > p a:hover, .panel a:hover { color: #fff; }
 .footer a { color: var(--acid); }
 .footer a:hover { color: #fff; }
 @media (max-width: 650px) {
+  html { scroll-padding-top: 80px; }
   .wrap { width: calc(100% - 36px); }
   .top .wrap { min-height: 68px; }
   .brand { font-size: 21px; }
