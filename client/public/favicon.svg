@@ -1,6 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#090a0a"/>
-  <path d="M7 48 23 12h8l16 36H37l-3-8H20l-3 8H7Zm16-16h8l-4-11-4 11Z" fill="#f2f3ed"/>
-  <path d="M45 12h9v9h-9zM45 25h9v23h-9z" fill="#c6ff5e"/>
-  <path d="M56 48h3v4h-3z" fill="#c6ff5e"/>
+  <defs>
+    <linearGradient id="ad3n1x-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38f2ff"/>
+      <stop offset="55%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#5effba"/>
+    </linearGradient>
+    <radialGradient id="ad3n1x-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#05070a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#05070a"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ad3n1x-core)" stroke="url(#ad3n1x-grad)" stroke-opacity="0.55" stroke-width="1.5"/>
+  <path d="M10 46 L22.5 16 H30.5 L43 46 H34.8 L32.4 39.6 H20.6 L18.2 46 H10 Z M23 33.4 H30 L26.5 24.1 L23 33.4 Z" fill="#eef7ff"/>
+  <path d="M44 16 H53.5 V23.2 H44 Z M44 27.4 H53.5 V46 H44 Z" fill="url(#ad3n1x-grad)"/>
+  <rect x="55.5" y="41.5" width="3.5" height="4.5" rx="1" fill="#38f2ff"/>
 </svg>
